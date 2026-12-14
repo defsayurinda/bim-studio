@@ -5,6 +5,7 @@ import './styles/app.css';
 import { getLang, setLang, t, type Lang } from './i18n';
 import { home, project, work, video, TABS, type Tab } from './pages';
 import type { Viewer } from './viewer';
+import { mountJadwal } from './tab-jadwal';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let viewer: Viewer | undefined;
@@ -72,6 +73,8 @@ async function render() {
       const { mountModel } = await import('./model-ui');
       if (id === renderId) mountModel(model, viewer);
     }
+    const jadwal = app.querySelector<HTMLElement>('[data-jadwal]');
+    if (jadwal) mountJadwal(jadwal, viewer);
   } catch (err) {
     console.error(err);
     host.innerHTML = `<p class="stage-error">${t('viewer.error')}</p>`;
