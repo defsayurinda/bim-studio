@@ -1,19 +1,28 @@
 import {
-  BoxGeometry, CanvasTexture, DirectionalLight, EdgesGeometry, Group, HemisphereLight, LineBasicMaterial,
-  LineSegments, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, Sprite, SpriteMaterial, SRGBColorSpace,
-  WebGLRenderer,
+  Box3, Color, DirectionalLight, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, Mesh,
+  MeshLambertMaterial, Object3D, OrthographicCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { LEVELS } from './pages';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+// Model federasi IFC 7 dari pipa data (P1): pipa/model.py -> data/model.glb
+import modelUrl from '../../data/model.glb?url';
 
 export interface Viewer {
   showLevel(level: number | null): void;
   dispose(): void;
 }
 
-// Bentuk contoh saja (bukan ukuran studi kasus). P1 menggantinya dengan glTF dari IFC.
-const NX = 4, NZ = 3, BAY = 6, H = 4;
-const W = NX * BAY, D = NZ * BAY;
+// Warna per kategori (extras.kategori pada node glb). Token desain dibaca dari CSS.
+const WARNA: Record<string, (c: (n: string) => string) => [string, number]> = {
+  pondasi: () => ['#a39d8c', 1],
+  struktur: (c) => [c('--c-green-soft'), 1],
+  arsitektur: () => ['#f3f1ea', 1],
+  fasad: (c) => [c('--c-green'), 0.55],
+  tapak: (c) => [c('--c-ground'), 1],
+  mep: (c) => [c('--c-orange'), 1],
+  konteks: () => ['#c9c9c4', 1],
+};
+const GARIS = new Set(['pondasi', 'struktur', 'fasad']); // garis tepi hanya untuk kategori bergeometri sederhana
 
 export function createViewer(host: HTMLElement, interactive: boolean, label: string): Viewer {
   const css = getComputedStyle(document.documentElement);
@@ -24,130 +33,124 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   renderer.domElement.setAttribute('role', 'img');
   renderer.domElement.setAttribute('aria-label', label);
   host.prepend(renderer.domElement);
+  host.setAttribute('aria-busy', 'true');
 
   const scene = new Scene();
   scene.add(new HemisphereLight('#ffffff', '#b7b2a4', 2.2));
-  const sun = new DirectionalLight('#fff4e6', 1.3);
-  sun.position.set(30, 50, 20);
+  const sun = new DirectionalLight('#fff4e6', 1.4);
+  sun.position.set(-40, 80, 60);
   scene.add(sun);
 
   const trash: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => (trash.push(x), x);
-  const material = (c: string, opacity = 1) =>
-    keep(new MeshLambertMaterial({ color: c, transparent: opacity < 1, opacity, depthWrite: opacity === 1 }));
-
-  const concrete = material('#f1f1ec');
-  const column = material(color('--c-green'));
-  const core = material(color('--c-orange'));
-  const wall = material(color('--c-green'), 0.14);
-  const soil = material(color('--c-ground'), 0.55);
-  const edge = keep(new LineBasicMaterial({ color: color('--c-ink'), transparent: true, opacity: 0.35 }));
-
-  function box(parent: Group, mat: MeshLambertMaterial, size: [number, number, number], pos: [number, number, number]) {
-    const geo = keep(new BoxGeometry(...size));
-    const mesh = new Mesh(geo, mat);
-    mesh.position.set(...pos);
-    const lines = new LineSegments(keep(new EdgesGeometry(geo)), edge);
-    lines.position.copy(mesh.position);
-    parent.add(mesh, lines);
-  }
-
-  const floors = new Map<number, Group>();
-  for (const level of LEVELS) {
-    const g = new Group();
-    const y = level === -1 ? -H : (level - 1) * H; // elevasi pelat lantai
-    box(g, concrete, [W + 1, 0.3, D + 1], [0, y, 0]);
-    if (level < 7) {
-      for (let i = 0; i <= NX; i++)
-        for (let j = 0; j <= NZ; j++) box(g, column, [0.6, H - 0.3, 0.6], [-W / 2 + i * BAY, y + H / 2, -D / 2 + j * BAY]);
-      box(g, core, [BAY * 0.6, H - 0.3, BAY * 0.6], [-BAY / 2, y + H / 2, -D / 2 + BAY * 1.5]);
+  const materials = new Map<string, MeshLambertMaterial>();
+  const material = (kategori: string) => {
+    let m = materials.get(kategori);
+    if (!m) {
+      const [c, opacity] = (WARNA[kategori] ?? WARNA.konteks)(color);
+      m = keep(new MeshLambertMaterial({
+        color: new Color(c), flatShading: true, transparent: opacity < 1, opacity, depthWrite: opacity === 1,
+      }));
+      materials.set(kategori, m);
     }
-    if (level === -1) {
-      box(g, wall, [W + 1, H, 0.3], [0, y + H / 2, -D / 2 - 0.5]);
-      box(g, wall, [W + 1, H, 0.3], [0, y + H / 2, D / 2 + 0.5]);
-      box(g, wall, [0.3, H, D + 1], [-W / 2 - 0.5, y + H / 2, 0]);
-      box(g, wall, [0.3, H, D + 1], [W / 2 + 0.5, y + H / 2, 0]);
-    }
-    floors.set(level, g);
-    scene.add(g);
-  }
-
-  // muka tanah berlubang di tapak, supaya basement terlihat
-  const ground = new Group();
-  const M = 7;
-  box(ground, soil, [W + 2 * M, 0.2, M], [0, -0.3, -D / 2 - M / 2 - 0.7]);
-  box(ground, soil, [W + 2 * M, 0.2, M], [0, -0.3, D / 2 + M / 2 + 0.7]);
-  box(ground, soil, [M - 0.7, 0.2, D + 1.4], [-W / 2 - M / 2 - 0.35, -0.3, 0]);
-  box(ground, soil, [M - 0.7, 0.2, D + 1.4], [W / 2 + M / 2 + 0.35, -0.3, 0]);
-  scene.add(ground);
-
-  // balon as seperti pada gambar denah: A–E dan 1–4
-  function bubble(text: string, x: number, z: number) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 96;
-    const ctx = c.getContext('2d')!;
-    ctx.beginPath();
-    ctx.arc(48, 48, 42, 0, Math.PI * 2);
-    ctx.fillStyle = color('--c-surface');
-    ctx.fill();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = color('--c-orange');
-    ctx.stroke();
-    ctx.fillStyle = color('--c-ink');
-    ctx.font = '600 46px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 48, 51);
-    const map = keep(new CanvasTexture(c));
-    map.colorSpace = SRGBColorSpace;
-    const sprite = new Sprite(keep(new SpriteMaterial({ map, depthTest: false })));
-    sprite.scale.setScalar(2.4);
-    sprite.position.set(x, 0, z);
-    sprite.renderOrder = 1; // digambar setelah tanah dan dinding tembus pandang
-    ground.add(sprite);
-  }
-  for (let i = 0; i <= NX; i++) bubble('ABCDE'[i], -W / 2 + i * BAY, D / 2 + M);
-  for (let j = 0; j <= NZ; j++) bubble(String(j + 1), -W / 2 - M, -D / 2 + j * BAY);
+    return m;
+  };
+  const edge = keep(new LineBasicMaterial({ color: color('--c-ink'), transparent: true, opacity: 0.22 }));
 
   const camera = new OrthographicCamera();
-  camera.position.set(-55, 62, 80);
-  camera.lookAt(0, 8, 0);
   camera.near = 1;
-  camera.far = 400;
+  camera.far = 2000;
+  let half = 60; // setengah tinggi bidang pandang (m), diperbarui setelah model dimuat
+  const target = new Vector3(0, 10, 0);
+  const arah = new Vector3(-0.55, 0.62, 0.8).normalize(); // sudut isometrik seperti acuan
+  const placeCamera = () => {
+    camera.position.copy(target).addScaledVector(arah, 600);
+    camera.lookAt(target);
+  };
+  placeCamera();
+
+  let disposed = false;
+  let level: number | null = null;
+  const floors: Object3D[] = [];
 
   const draw = () => renderer.render(scene, camera);
 
   let controls: OrbitControls | undefined;
   if (interactive) {
     controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 8, 0);
-    controls.minZoom = 0.5;
-    controls.maxZoom = 4;
+    controls.target.copy(target);
+    controls.minZoom = 0.6;
+    controls.maxZoom = 8;
     controls.maxPolarAngle = Math.PI / 2;
     controls.addEventListener('change', draw);
     controls.update();
   }
 
-  const resize = new ResizeObserver(() => {
+  const fit = () => {
     const { clientWidth: w, clientHeight: h } = host;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const half = Math.max(23, 27 / (w / h)); // muat di layar tegak maupun lebar
-    camera.left = (-half * w) / h;
-    camera.right = (half * w) / h;
-    camera.top = half;
-    camera.bottom = -half;
+    const aspect = w / h;
+    const hh = Math.max(half, (half * 1.35) / aspect); // muat di layar tegak maupun lebar
+    camera.left = -hh * aspect;
+    camera.right = hh * aspect;
+    camera.top = hh;
+    camera.bottom = -hh;
     camera.updateProjectionMatrix();
     draw();
-  });
+  };
+  const resize = new ResizeObserver(fit);
   resize.observe(host);
 
+  const apply = () => {
+    floors.forEach((n) => (n.visible = level === null || n.userData.level === level));
+    draw();
+  };
+
+  new GLTFLoader().load(
+    modelUrl,
+    (gltf) => {
+      if (disposed) return;
+      gltf.scene.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        const kategori = String(o.userData.kategori ?? 'konteks');
+        (o.material as { dispose(): void }).dispose();
+        o.material = material(kategori);
+        keep(o.geometry);
+        if (GARIS.has(kategori)) o.add(new LineSegments(keep(new EdgesGeometry(o.geometry, 30)), edge));
+        floors.push(o);
+      });
+      scene.add(gltf.scene);
+      // bingkai kamera dari bangunan (tanpa tapak dan konteks yang melebar)
+      const box = new Box3();
+      floors.forEach((n) => {
+        if (['pondasi', 'struktur', 'arsitektur', 'fasad'].includes(n.userData.kategori)) box.expandByObject(n);
+      });
+      const size = box.getSize(new Vector3());
+      box.getCenter(target);
+      half = Math.max(size.x, size.y, size.z) * 0.42;
+      controls?.target.copy(target);
+      placeCamera();
+      controls?.update();
+      host.removeAttribute('aria-busy');
+      fit();
+      apply();
+    },
+    undefined,
+    (err) => {
+      console.error(err);
+      host.removeAttribute('aria-busy');
+      host.dataset.error = 'model';
+    },
+  );
+
   return {
-    showLevel(level) {
-      floors.forEach((g, n) => (g.visible = level === null || n === level));
-      draw();
+    showLevel(l) {
+      level = l;
+      apply();
     },
     dispose() {
+      disposed = true;
       resize.disconnect();
       controls?.dispose();
       trash.forEach((x) => x.dispose());
