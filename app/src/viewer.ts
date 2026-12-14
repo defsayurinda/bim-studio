@@ -22,6 +22,8 @@ export interface Viewer {
   setCut(axis: Axis | null, ratio: number): void;
   view(name: ViewName): void;
   clearSelection(): void;
+  /** Sorot sekumpulan elemen (GlobalId); yang lain jadi bayangan. null = kembali normal. */
+  highlight(ids: string[] | null): void;
   reset(): void;
   onPick: (id: string | null) => void;
   dispose(): void;
@@ -165,6 +167,45 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     selected = null;
   };
 
+  let sorot: Set<string> | null = null;
+  const sorotan: (Mesh | LineSegments)[] = [];
+  const sorotGaris = keep(new LineBasicMaterial({ color: color('--c-orange-ink'), transparent: true, opacity: 0.6, clippingPlanes: planes }));
+  const paint = () => {
+    for (const o of sorotan) {
+      scene.remove(o);
+      o.geometry.dispose();
+    }
+    sorotan.length = 0;
+    materials.forEach((m, kategori) => {
+      const dasar = (WARNA[kategori] ?? WARNA.konteks)(color)[1];
+      m.transparent = !!sorot || dasar < 1;
+      m.opacity = sorot ? 0.1 : dasar;
+      m.depthWrite = !sorot && dasar === 1;
+      m.needsUpdate = true;
+    });
+    edge.opacity = sorot ? 0.07 : 0.22;
+    if (!sorot) return;
+    for (const mesh of meshes) {
+      const index = mesh.geometry.index!.array;
+      const pilih: number[] = [];
+      for (const [id, start, count] of mesh.userData.elemen as Rentang[]) {
+        if (sorot.has(id)) for (let i = start * 3; i < (start + count) * 3; i++) pilih.push(index[i]);
+      }
+      if (!pilih.length) continue;
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', mesh.geometry.getAttribute('position'));
+      geometry.setIndex(pilih);
+      const solid = new Mesh(geometry, pilihIsi);
+      const lines = new LineSegments(new EdgesGeometry(geometry, 30), sorotGaris);
+      mesh.updateWorldMatrix(true, false);
+      for (const o of [solid, lines]) {
+        o.applyMatrix4(mesh.matrixWorld);
+        scene.add(o);
+        sorotan.push(o);
+      }
+    }
+  };
+
   const apply = () => {
     for (const m of meshes) {
       const kategori = String(m.userData.kategori);
@@ -257,6 +298,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       controls?.update();
       host.removeAttribute('aria-busy');
       fit();
+      paint();
       apply();
     },
     undefined,
@@ -306,6 +348,11 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     setCut(axis, ratio) { cut = axis ? { axis, ratio } : null; apply(); },
     view,
     clearSelection() { dropSelection(); draw(); },
+    highlight(ids) {
+      sorot = ids && new Set(ids);
+      paint();
+      draw();
+    },
     reset() {
       level = null;
       site = true;
@@ -313,6 +360,8 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       cut = null;
       off.clear();
       dropSelection();
+      sorot = null;
+      paint();
       view('iso');
       apply();
     },
@@ -321,6 +370,8 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       resize.disconnect();
       controls?.dispose();
       dropSelection();
+      sorot = null;
+      paint();
       trash.forEach((x) => x.dispose());
       renderer.dispose();
       renderer.forceContextLoss();

@@ -86,7 +86,7 @@ export const project = (tab: Tab) => `
   <nav class="tabs" aria-label="${t('tab.label')}">
     ${TABS.map((x) => `<a href="#/proyek/${x}"${x === tab ? ' aria-current="page"' : ''}>${t(`tab.${x}`)}</a>`).join('')}
   </nav>
-  ${tab === 'model' ? modelTab() : soon(`soon.${tab}`)}`;
+  ${tab === 'model' ? modelTab() : tab === 'biaya' ? '<div class="biaya" data-biaya></div>' : soon(`soon.${tab}`)}`;
 
 export const work = () => `
   <div class="page-head">
