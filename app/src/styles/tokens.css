@@ -13,6 +13,14 @@
   --c-orange-ink: #9a4606; /* teks oranye di latar terang (kontras >= 4.5) */
   --c-orange-soft: #fdeee0;
   --c-ground: #d9d2c3;
+  /* jadwal 4D: alat lapangan dan site layout K3 */
+  --c-equip: #f2b705;
+  --c-equip-ink: #8a6500;
+  --c-water: #3d7ea6;
+  --c-danger: #c8322b;
+  --c-route: #b9b2a2;
+  --c-store: #8f9a93;
+  --c-safe: #2f9e5b;
 
   /* jarak (kelipatan 4) */
   --s-1: 0.25rem;

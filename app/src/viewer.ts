@@ -1,6 +1,6 @@
 import {
-  Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, HemisphereLight, LineBasicMaterial,
-  LineSegments, Mesh, MeshLambertMaterial, OrthographicCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
+  Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, HemisphereLight, LineBasicMaterial,
+  LineSegments, Material, Mesh, MeshLambertMaterial, Object3D, OrthographicCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -25,7 +25,21 @@ export interface Viewer {
   reset(): void;
   onPick: (id: string | null) => void;
   dispose(): void;
+  // --- 4D (tab Jadwal) ---
+  /** Selesai saat model.glb dimuat. */
+  ready: Promise<void>;
+  /** Semua elemen glb beserta titik tengahnya (koordinat glTF); kosong sebelum ready. */
+  elements(): Elemen3D[];
+  /** Kotak bangunan (pondasi, struktur, arsitektur, fasad). */
+  bounds(): Box3;
+  /** 0 = sembunyi, 1 = sedang dikerjakan (diwarnai), 2 = selesai; null = kembali normal. */
+  setStates(state: ((id: string) => 0 | 1 | 2) | null): void;
+  /** Tambah objek bantu (alat, site layout); geometri dan materialnya dibuang bersama penampil. */
+  add(obj: Object3D): void;
+  redraw(): void;
 }
+
+export interface Elemen3D { id: string; level: number; kategori: string; center: [number, number, number] }
 
 // Warna per kategori (extras.kategori pada node glb). Token desain dibaca dari CSS.
 const WARNA: Record<string, (c: (n: string) => string) => [string, number]> = {
@@ -89,6 +103,9 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   const pilihIsi = keep(new MeshLambertMaterial({
     color: color('--c-orange'), flatShading: true, side: DoubleSide, clippingPlanes: planes,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  }));
+  const aktifIsi = keep(new MeshLambertMaterial({
+    color: color('--c-orange'), flatShading: true, side: DoubleSide, clippingPlanes: planes,
   }));
   // garis pilihan tembus pandang supaya elemen di dalam gedung tetap kelihatan letaknya
   const pilihGaris = keep(new LineBasicMaterial({ color: color('--c-orange-ink'), depthTest: false, clippingPlanes: planes }));
@@ -168,7 +185,8 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   const apply = () => {
     for (const m of meshes) {
       const kategori = String(m.userData.kategori);
-      m.visible = (level === null || m.userData.level === level) && !off.has(kategori) && (site || kategori !== 'konteks');
+      m.visible = (level === null || m.userData.level === level) && !off.has(kategori) && (site || kategori !== 'konteks') &&
+        (!state4d || m.userData.n4d > 0);
     }
     planes.length = 0;
     if (cut && !box.isEmpty()) {
@@ -199,8 +217,79 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     selected = { mesh, solid, lines };
   };
 
+  // --- 4D: urutan indeks segitiga disusun ulang (selesai dulu, lalu yang berjalan); grup menentukan material ---
+  let state4d: ((id: string) => 0 | 1 | 2) | null = null;
+  const asli = new Map<Mesh, { index: Uint32Array; material: Material; sig: number }>();
+  const setStates = (fn: ((id: string) => 0 | 1 | 2) | null) => {
+    state4d = fn;
+    dropSelection();
+    for (const m of meshes) {
+      const geo = m.geometry;
+      let a = asli.get(m);
+      if (!a) {
+        if (!fn) continue;
+        const index = Uint32Array.from(geo.index!.array);
+        a = { index, material: m.material as Material, sig: -1 };
+        asli.set(m, a);
+        geo.setIndex(new BufferAttribute(index.slice(), 1));
+      }
+      const out = geo.index!.array as Uint32Array;
+      m.children.forEach((c) => (c.visible = !fn)); // garis tepi memuat semua elemen: disembunyikan di mode 4D
+      if (!fn) {
+        out.set(a.index);
+        geo.index!.needsUpdate = true;
+        geo.clearGroups();
+        m.material = a.material;
+        m.userData.n4d = 1;
+        a.sig = -1;
+        continue;
+      }
+      const done: Rentang[] = [];
+      const act: Rentang[] = [];
+      let sig = 0;
+      (m.userData.elemen as Rentang[]).forEach((r, i) => {
+        const s = fn(r[0]);
+        if (s === 2) { done.push(r); sig += (i + 1) * 3; } else if (s === 1) { act.push(r); sig += (i + 1) * 7919 + 1; }
+      });
+      m.userData.n4d = done.length + act.length;
+      if (sig === a.sig) continue; // tidak berubah: indeks tidak perlu diunggah ulang
+      a.sig = sig;
+      let k = 0;
+      const put = (list: Rentang[]) => list.forEach(([, s, n]) => { out.set(a!.index.subarray(s * 3, (s + n) * 3), k); k += n * 3; });
+      put(done);
+      const nDone = k;
+      put(act);
+      geo.index!.needsUpdate = true;
+      geo.clearGroups();
+      geo.addGroup(0, nDone, 0);
+      geo.addGroup(nDone, k - nDone, 1);
+      m.material = [a.material, aktifIsi];
+    }
+    apply();
+  };
+
+  let daftar: Elemen3D[] = [];
+  const elements = () => {
+    if (daftar.length || !meshes.length) return daftar;
+    const p = new Vector3();
+    for (const m of meshes) {
+      m.updateWorldMatrix(true, false);
+      const pos = m.geometry.getAttribute('position');
+      const idx = asli.get(m)?.index ?? m.geometry.index!.array;
+      for (const [id, s, n] of m.userData.elemen as Rentang[]) {
+        const c = new Vector3();
+        // rata-rata titik sudut segitiga (cukup untuk mengurutkan pemasangan)
+        for (let i = s * 3; i < (s + n) * 3; i++) c.add(p.fromBufferAttribute(pos, idx[i]));
+        c.divideScalar(Math.max(1, n * 3)).applyMatrix4(m.matrixWorld);
+        daftar.push({ id, level: Number(m.userData.level), kategori: String(m.userData.kategori), center: [c.x, c.y, c.z] });
+      }
+    }
+    return daftar;
+  };
+
   const raycaster = new Raycaster();
   const pick = (x: number, y: number) => {
+    if (state4d) return; // indeks sudah disusun ulang: faceIndex tidak lagi cocok dengan rentang elemen
     const r = renderer.domElement.getBoundingClientRect();
     raycaster.setFromCamera(new Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
     const hit = raycaster
@@ -228,6 +317,8 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     });
   }
 
+  let loaded = () => {};
+  const ready = new Promise<void>((r) => (loaded = r));
   new GLTFLoader().load(
     modelUrl,
     (gltf) => {
@@ -258,6 +349,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       host.removeAttribute('aria-busy');
       fit();
       apply();
+      loaded();
     },
     undefined,
     (err) => {
@@ -280,6 +372,20 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
 
   const api: Viewer = {
     onPick: () => {},
+    ready,
+    elements,
+    bounds: () => box.clone(),
+    setStates,
+    add(obj) {
+      scene.add(obj);
+      obj.traverse((o) => {
+        const x = o as Partial<Mesh>;
+        if (x.geometry) trash.push(x.geometry);
+        const mat = x.material;
+        if (mat) (Array.isArray(mat) ? mat : [mat]).forEach((mm) => trash.push(mm));
+      });
+    },
+    redraw: draw,
     showLevel(l) { level = l; apply(); },
     showGroup(group, on) {
       KELOMPOK[group].forEach((k) => (on ? off.delete(k) : off.add(k)));

@@ -1,4 +1,5 @@
 import { t, type Key } from './i18n';
+import { jadwalTab } from './tab-jadwal';
 
 export const TABS = ['model', 'jadwal', 'biaya', 'gambar', 'koordinasi', 'dimensi'] as const;
 export type Tab = (typeof TABS)[number];
@@ -86,7 +87,7 @@ export const project = (tab: Tab) => `
   <nav class="tabs" aria-label="${t('tab.label')}">
     ${TABS.map((x) => `<a href="#/proyek/${x}"${x === tab ? ' aria-current="page"' : ''}>${t(`tab.${x}`)}</a>`).join('')}
   </nav>
-  ${tab === 'model' ? modelTab() : soon(`soon.${tab}`)}`;
+  ${tab === 'model' ? modelTab() : tab === 'jadwal' ? jadwalTab() : soon(`soon.${tab}`)}`;
 
 export const work = () => `
   <div class="page-head">
