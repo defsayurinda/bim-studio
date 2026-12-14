@@ -1,12 +1,18 @@
 # Progres BIM Studio
 
-**Posisi (14 Des 2026):** P0, P1, P2, P4 selesai. P2: tab Model interaktif (klik elemen → kartu data, RAB, jadwal,
-gambar; filter lantai dan kategori; potongan; tampilan isometrik/atas/depan; reset; sembunyikan objek situs; pin
-isu clash). Uji: `npm run build`, klik kolom/balok/pin di desktop dan HP (`docs/img/`), ±60 fps (Iris Xe).
+**Posisi (14 Des 2026):** P0-P4 selesai. P3: tab Jadwal 4D (`app/src/tab-jadwal.ts`, `alat.ts`, `styles/jadwal.css`,
+`i18n/jadwal.*.json`): Gantt 21 kegiatan + jaringan CPM (jalur kritis dari xml), penggeser waktu + putar (1×/2×/4×) yang
+membangun model per kegiatan (elemen oranye = berjalan, belum = tersembunyi), alat prosedural per fase (rig tiang bor,
+ekskavator + volume tanah galian, pompa dewatering, truk mixer, tower crane 2 unit, perancah/bekisting, scissor lift),
+site layout + zona K3 (tombol), kurva S rencana dengan garis waktu. Uji: `npm run build`; tangkapan `docs/img/jadwal-*`
+(galian M18, struktur LT3 M32, finishing M80; desktop + HP; layout; CPM); ±60 fps saat putar (Playwright Chromium).
 Status: draf atas delegasi, belum ditinjau Defsa.
 
-**Langkah berikutnya:** P3 Jadwal 4D (`jadwal.json` `tautan_4d`; pencocokan elemen sudah ada di `app/src/data.ts`),
-lalu P5 Gambar + Koordinasi.
+**Langkah berikutnya:** P5 Gambar + Koordinasi, P6 Dimensi BIM (zona K3 dari `alat.ts` bisa dipakai 8D).
+
+**Catatan P3:** [Asumsi] tautan 4D paling spesifik menang (Pintu lift → LIF, Lereng → LHN); kolom/dinding inti B1 dan
+pelat LT1 ikut GAL; konteks (mobil, pohon, papan nama) muncul di minggu 98; urutan pasang dalam kegiatan: lantai, tinggi,
+lalu sumbu x. Letak alat, jalur truk, dan zona K3 hanya visualisasi. MEP1, UJI, TC, MP, SMKK tanpa elemen model.
 
 **P4 (tab Biaya 5D):** KPI, komposisi 7 divisi, kurva S rencana + cashflow bulanan/mingguan, RAB bertingkat
 (cari, urut, lipat, CSV), BOQ tertaut model dua arah (`viewer.highlight`). Uji: `npm test` (total Rp 286.222.282.143,
