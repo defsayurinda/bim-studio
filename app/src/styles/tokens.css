@@ -1,0 +1,47 @@
+/* Satu-satunya tempat nilai desain. Berkas lain hanya memakai var(--...). */
+:root {
+  /* warna */
+  --c-bg: #f4f6f3;
+  --c-surface: #ffffff;
+  --c-surface-alt: #eaefe9;
+  --c-ink: #17261f;
+  --c-muted: #54635b;
+  --c-line: #dbe2da;
+  --c-green: #1f4d3a;
+  --c-green-soft: #dcebe1;
+  --c-orange: #e06d14;
+  --c-orange-ink: #9a4606; /* teks oranye di latar terang (kontras >= 4.5) */
+  --c-orange-soft: #fdeee0;
+  --c-ground: #d9d2c3;
+
+  /* jarak (kelipatan 4) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  /* radius: kecil untuk kontrol, sedang untuk kartu, besar untuk panggung 3D */
+  --r-control: 6px;
+  --r-card: 12px;
+  --r-stage: 18px;
+
+  /* bayangan */
+  --shadow-card: 0 1px 2px rgb(23 38 31 / 0.05), 0 4px 16px rgb(23 38 31 / 0.05);
+  --shadow-stage: 0 2px 4px rgb(23 38 31 / 0.06), 0 18px 48px rgb(23 38 31 / 0.1);
+
+  /* tipografi */
+  --font-display: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Source Sans 3 Variable', 'Segoe UI', system-ui, sans-serif;
+  --fs-sm: 0.9rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.3rem;
+  --fs-xl: 1.75rem;
+  --fs-hero: clamp(2rem, 1.3rem + 1.9vw, 3rem);
+
+  --width-page: 75rem;
+  --measure: 36rem;
+}

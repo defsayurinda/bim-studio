@@ -1,0 +1,92 @@
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/source-sans-3/index.css';
+import './styles/tokens.css';
+import './styles/app.css';
+import { getLang, setLang, t, type Lang } from './i18n';
+import { home, project, work, video, TABS, type Tab } from './pages';
+import type { Viewer } from './viewer';
+
+const app = document.querySelector<HTMLDivElement>('#app')!;
+let viewer: Viewer | undefined;
+let renderId = 0;
+
+function parseRoute() {
+  const [page = '', sub = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  if (page === 'proyek') {
+    const tab: Tab = (TABS as readonly string[]).includes(sub) ? (sub as Tab) : 'model';
+    return { nav: 'proyek', html: () => project(tab) };
+  }
+  if (page === 'cara-kerja') return { nav: page, html: work };
+  if (page === 'video') return { nav: page, html: video };
+  return { nav: '', html: home };
+}
+
+function shell(nav: string, body: string) {
+  const link = (path: string, key: 'nav.home' | 'nav.project' | 'nav.work' | 'nav.video') =>
+    `<a href="#/${path}"${path.split('/')[0] === nav ? ' aria-current="page"' : ''}>${t(key)}</a>`;
+  const langBtn = (l: Lang) =>
+    `<button type="button" data-lang="${l}" lang="${l}" aria-pressed="${getLang() === l}">${l.toUpperCase()}</button>`;
+  return `
+    <a class="skip" href="#isi">${t('skip')}</a>
+    <header class="top"><div class="wrap">
+      <a class="brand" href="#/"><img src="${import.meta.env.BASE_URL}favicon.svg" alt="" />BIM Studio</a>
+      <nav class="nav" aria-label="${t('nav.label')}">
+        ${link('', 'nav.home')}${link('proyek/model', 'nav.project')}${link('cara-kerja', 'nav.work')}${link('video', 'nav.video')}
+      </nav>
+      <div class="lang" role="group" aria-label="${t('lang.label')}">${langBtn('id')}${langBtn('en')}</div>
+    </div></header>
+    <main class="wrap" id="isi" tabindex="-1">${body}</main>
+    <footer class="foot"><div class="wrap">
+      <strong>${t('foot.disclaimer')}</strong>
+      <span>${t('foot.license')}. <a href="https://github.com/defsayurinda/bim-studio">${t('foot.source')}</a></span>
+    </div></footer>`;
+}
+
+async function render() {
+  const id = ++renderId;
+  const route = parseRoute();
+  viewer?.dispose();
+  viewer = undefined;
+  document.documentElement.lang = getLang();
+  app.innerHTML = shell(route.nav, route.html());
+
+  const host = app.querySelector<HTMLElement>('[data-viewer]');
+  if (!host) return;
+  try {
+    const { createViewer } = await import('./viewer'); // Three.js dimuat hanya bila perlu
+    if (id !== renderId) return;
+    viewer = createViewer(host, host.dataset.viewer === 'interactive', t('viewer.label'));
+  } catch (err) {
+    console.error(err);
+    host.innerHTML = `<p class="stage-error">${t('viewer.error')}</p>`;
+  }
+}
+
+app.addEventListener('click', (e) => {
+  const target = e.target as HTMLElement;
+  if (target.closest('.skip')) {
+    e.preventDefault(); // hash dipakai router
+    app.querySelector<HTMLElement>('#isi')!.focus();
+    return;
+  }
+  const lang = target.closest<HTMLElement>('[data-lang]')?.dataset.lang as Lang | undefined;
+  if (lang) {
+    setLang(lang);
+    void render();
+    app.querySelector<HTMLElement>(`[data-lang="${lang}"]`)?.focus();
+    return;
+  }
+  const btn = target.closest<HTMLElement>('[data-level]');
+  if (btn) {
+    const value = btn.dataset.level!;
+    viewer?.showLevel(value === 'all' ? null : Number(value));
+    app.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  void render();
+  window.scrollTo(0, 0);
+});
+
+void render();
