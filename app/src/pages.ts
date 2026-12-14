@@ -51,15 +51,31 @@ export const home = () => `
     <p class="muted">${t('home.about.text')}</p>
   </section>`;
 
+const toggle = (attr: string, text: string, pressed?: boolean) =>
+  `<button type="button" ${attr}${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${text}</button>`;
+
+const group = (title: Key, body: string) =>
+  `<div class="group" role="group" aria-label="${t(title)}"><h2>${t(title)}</h2>${body}</div>`;
+
 const modelTab = () => `
-  <div class="model">
-    <div class="levels" role="group" aria-labelledby="levels-title">
-      <h2 id="levels-title">${t('level.title')}</h2>
-      <button type="button" data-level="all" aria-pressed="true">${t('level.all')}</button>
-      ${[...LEVELS].reverse().map((n) => `<button type="button" data-level="${n}" aria-pressed="false">${levelName(n)}</button>`).join('')}
-      <p class="muted">${t('level.hint')}</p>
+  <div class="model" data-model>
+    <div class="tools">
+      ${group('level.title', toggle('data-level="all"', t('level.all'), true) +
+        [...LEVELS].reverse().map((n) => toggle(`data-level="${n}"`, levelName(n), false)).join(''))}
+      ${group('filter.title', (['struktur', 'arsitektur', 'mep'] as const).map((g) => toggle(`data-group="${g}"`, t(`filter.${g}`), true)).join('') +
+        toggle('data-site', t('filter.site'), true))}
+      ${group('view.title', (['iso', 'top', 'front'] as const).map((v) => toggle(`data-view="${v}"`, t(`view.${v}`))).join('') +
+        toggle('data-reset', t('view.reset')))}
+      ${group('cut.title', toggle('data-cut="none"', t('cut.none'), true) +
+        (['y', 'x', 'z'] as const).map((a) => toggle(`data-cut="${a}"`, t(`cut.${a}`), false)).join('') +
+        `<input type="range" data-cut-pos min="0" max="100" value="60" disabled aria-label="${t('cut.pos')}" />`)}
+      ${group('pin.group', toggle('data-pins', t('pin.show'), true) + '<div class="issues" data-issues></div>')}
     </div>
-    ${stage(true)}
+    <div class="view">
+      ${stage(true)}
+      <aside class="panel" data-panel aria-live="polite" aria-label="${t('panel.label')}" hidden></aside>
+    </div>
+    <p class="hint muted">${t('level.hint')}</p>
   </div>`;
 
 export const project = (tab: Tab) => `
