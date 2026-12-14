@@ -8,7 +8,9 @@ site layout + zona K3 (tombol), kurva S rencana dengan garis waktu. Uji: `npm ru
 (galian M18, struktur LT3 M32, finishing M80; desktop + HP; layout; CPM); ±60 fps saat putar (Playwright Chromium).
 Status: draf atas delegasi, belum ditinjau Defsa.
 
-**Langkah berikutnya:** P5 Gambar + Koordinasi, P6 Dimensi BIM (zona K3 dari `alat.ts` bisa dipakai 8D).
+**Langkah berikutnya (persis):** P5 Gambar + Koordinasi (brief di `SERAH TERIMA.md`), lalu P6 Dimensi BIM (zona K3
+dari `alat.ts` bisa dipakai 8D), P7 beranda/tur/EN, P8 video Blender, P9 audit. Menunggu Defsa: pagu Rp 168 miliar
+ditampilkan atau tidak.
 
 **Catatan P3:** [Asumsi] tautan 4D paling spesifik menang (Pintu lift → LIF, Lereng → LHN); kolom/dinding inti B1 dan
 pelat LT1 ikut GAL; konteks (mobil, pohon, papan nama) muncul di minggu 98; urutan pasang dalam kegiatan: lantai, tinggi,
