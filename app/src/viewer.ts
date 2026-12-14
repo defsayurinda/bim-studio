@@ -1,14 +1,29 @@
 import {
-  Box3, Color, DirectionalLight, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, Mesh,
-  MeshLambertMaterial, Object3D, OrthographicCamera, Scene, Vector3, WebGLRenderer,
+  Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, HemisphereLight, LineBasicMaterial,
+  LineSegments, Mesh, MeshLambertMaterial, OrthographicCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Model federasi IFC 7 dari pipa data (P1): pipa/model.py -> data/model.glb
 import modelUrl from '../../data/model.glb?url';
 
+export type Group = 'struktur' | 'arsitektur' | 'mep';
+export type ViewName = 'iso' | 'top' | 'front';
+export type Axis = 'x' | 'y' | 'z';
+
+export interface Pin { label: string; title: string; point: [number, number, number]; level: number }
+
 export interface Viewer {
   showLevel(level: number | null): void;
+  showGroup(group: Group, on: boolean): void;
+  showSite(on: boolean): void;
+  showPins(on: boolean): void;
+  setPins(pins: (Pin | null)[]): void;
+  setCut(axis: Axis | null, ratio: number): void;
+  view(name: ViewName): void;
+  clearSelection(): void;
+  reset(): void;
+  onPick: (id: string | null) => void;
   dispose(): void;
 }
 
@@ -23,6 +38,15 @@ const WARNA: Record<string, (c: (n: string) => string) => [string, number]> = {
   konteks: () => ['#c9c9c4', 1],
 };
 const GARIS = new Set(['pondasi', 'struktur', 'fasad']); // garis tepi hanya untuk kategori bergeometri sederhana
+// Kategori glb yang ikut tiap tombol filter; tapak selalu tampil, konteks (mobil, pohon) punya tombol sendiri.
+const KELOMPOK: Record<Group, string[]> = { struktur: ['struktur', 'pondasi'], arsitektur: ['arsitektur', 'fasad'], mep: ['mep'] };
+const ARAH: Record<ViewName, [number, number, number]> = {
+  iso: [-0.55, 0.62, 0.8], // sudut isometrik seperti acuan
+  top: [0, 1, 0.001],
+  front: [0, 0, 1],
+};
+
+type Rentang = [string, number, number]; // [GlobalId, segitiga awal, jumlah]
 
 export function createViewer(host: HTMLElement, interactive: boolean, label: string): Viewer {
   const css = getComputedStyle(document.documentElement);
@@ -30,10 +54,14 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
 
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
   renderer.domElement.setAttribute('role', 'img');
   renderer.domElement.setAttribute('aria-label', label);
   host.prepend(renderer.domElement);
   host.setAttribute('aria-busy', 'true');
+  const pinLayer = document.createElement('div');
+  pinLayer.className = 'pins';
+  host.append(pinLayer);
 
   const scene = new Scene();
   scene.add(new HemisphereLight('#ffffff', '#b7b2a4', 2.2));
@@ -43,6 +71,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
 
   const trash: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => (trash.push(x), x);
+  const planes: Plane[] = []; // bidang potong, dipakai bersama semua material model
   const materials = new Map<string, MeshLambertMaterial>();
   const material = (kategori: string) => {
     let m = materials.get(kategori);
@@ -50,19 +79,27 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       const [c, opacity] = (WARNA[kategori] ?? WARNA.konteks)(color);
       m = keep(new MeshLambertMaterial({
         color: new Color(c), flatShading: true, transparent: opacity < 1, opacity, depthWrite: opacity === 1,
+        side: DoubleSide, clippingPlanes: planes,
       }));
       materials.set(kategori, m);
     }
     return m;
   };
-  const edge = keep(new LineBasicMaterial({ color: color('--c-ink'), transparent: true, opacity: 0.22 }));
+  const edge = keep(new LineBasicMaterial({ color: color('--c-ink'), transparent: true, opacity: 0.22, clippingPlanes: planes }));
+  const pilihIsi = keep(new MeshLambertMaterial({
+    color: color('--c-orange'), flatShading: true, side: DoubleSide, clippingPlanes: planes,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  }));
+  // garis pilihan tembus pandang supaya elemen di dalam gedung tetap kelihatan letaknya
+  const pilihGaris = keep(new LineBasicMaterial({ color: color('--c-orange-ink'), depthTest: false, clippingPlanes: planes }));
 
   const camera = new OrthographicCamera();
   camera.near = 1;
   camera.far = 2000;
   let half = 60; // setengah tinggi bidang pandang (m), diperbarui setelah model dimuat
   const target = new Vector3(0, 10, 0);
-  const arah = new Vector3(-0.55, 0.62, 0.8).normalize(); // sudut isometrik seperti acuan
+  const awal = target.clone();
+  const arah = new Vector3(...ARAH.iso).normalize();
   const placeCamera = () => {
     camera.position.copy(target).addScaledVector(arah, 600);
     camera.lookAt(target);
@@ -71,9 +108,27 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
 
   let disposed = false;
   let level: number | null = null;
-  const floors: Object3D[] = [];
+  let site = true;
+  let pinsOn = true;
+  let cut: { axis: Axis; ratio: number } | null = null;
+  const off = new Set<string>(); // kategori glb yang disembunyikan
+  const meshes: Mesh[] = [];
+  const box = new Box3();
+  let selected: { mesh: Mesh; solid: Mesh; lines: LineSegments } | null = null;
+  let pins: { pin: Pin; el: HTMLButtonElement; pos: Vector3 }[] = [];
 
-  const draw = () => renderer.render(scene, camera);
+  const clipped = (p: Vector3) => planes.some((pl) => pl.distanceToPoint(p) < -0.01);
+
+  const projected = new Vector3();
+  const draw = () => {
+    renderer.render(scene, camera);
+    const { clientWidth: w, clientHeight: h } = host;
+    for (const { pin, el, pos } of pins) {
+      projected.copy(pos).project(camera);
+      el.hidden = !pinsOn || (level !== null && pin.level !== level) || clipped(pos);
+      el.style.transform = `translate(${((projected.x + 1) / 2) * w}px, ${((1 - projected.y) / 2) * h}px)`;
+    }
+  };
 
   let controls: OrbitControls | undefined;
   if (interactive) {
@@ -102,10 +157,76 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   const resize = new ResizeObserver(fit);
   resize.observe(host);
 
+  const dropSelection = () => {
+    if (!selected) return;
+    scene.remove(selected.solid, selected.lines);
+    selected.solid.geometry.dispose();
+    selected.lines.geometry.dispose();
+    selected = null;
+  };
+
   const apply = () => {
-    floors.forEach((n) => (n.visible = level === null || n.userData.level === level));
+    for (const m of meshes) {
+      const kategori = String(m.userData.kategori);
+      m.visible = (level === null || m.userData.level === level) && !off.has(kategori) && (site || kategori !== 'konteks');
+    }
+    planes.length = 0;
+    if (cut && !box.isEmpty()) {
+      const { axis, ratio } = cut;
+      const at = box.min[axis] + (box.max[axis] - box.min[axis]) * ratio;
+      planes.push(new Plane(new Vector3(axis === 'x' ? -1 : 0, axis === 'y' ? -1 : 0, axis === 'z' ? -1 : 0), at));
+    }
+    if (selected && !selected.mesh.visible) {
+      dropSelection();
+      api.onPick(null);
+    }
     draw();
   };
+
+  const select = (mesh: Mesh, [, start, count]: Rentang) => {
+    dropSelection();
+    const source = mesh.geometry;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', source.getAttribute('position'));
+    geometry.setIndex(Array.from(source.index!.array.slice(start * 3, (start + count) * 3)));
+    const solid = new Mesh(geometry, pilihIsi);
+    const lines = new LineSegments(new EdgesGeometry(geometry, 30), pilihGaris);
+    mesh.updateWorldMatrix(true, false);
+    solid.applyMatrix4(mesh.matrixWorld);
+    lines.applyMatrix4(mesh.matrixWorld);
+    lines.renderOrder = 1;
+    scene.add(solid, lines);
+    selected = { mesh, solid, lines };
+  };
+
+  const raycaster = new Raycaster();
+  const pick = (x: number, y: number) => {
+    const r = renderer.domElement.getBoundingClientRect();
+    raycaster.setFromCamera(new Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
+    const hit = raycaster
+      .intersectObjects(meshes.filter((m) => m.visible), false)
+      .find((h) => !clipped(h.point));
+    const face = hit?.faceIndex;
+    const found = hit && face != null
+      ? (hit.object.userData.elemen as Rentang[]).find(([, a, n]) => face >= a && face < a + n)
+      : undefined;
+    if (found) select(hit!.object as Mesh, found);
+    else dropSelection();
+    draw();
+    api.onPick(found?.[0] ?? null);
+  };
+
+  // klik = tekan-lepas tanpa geser; geser dipakai OrbitControls untuk memutar
+  let down: { x: number; y: number } | null = null;
+  if (interactive) {
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) pick(e.clientX, e.clientY);
+      down = null;
+    });
+  }
 
   new GLTFLoader().load(
     modelUrl,
@@ -117,17 +238,19 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
         (o.material as { dispose(): void }).dispose();
         o.material = material(kategori);
         keep(o.geometry);
-        if (GARIS.has(kategori)) o.add(new LineSegments(keep(new EdgesGeometry(o.geometry, 30)), edge));
-        floors.push(o);
+        meshes.push(o);
       });
+      for (const o of meshes) {
+        if (GARIS.has(String(o.userData.kategori))) o.add(new LineSegments(keep(new EdgesGeometry(o.geometry, 30)), edge));
+      }
       scene.add(gltf.scene);
       // bingkai kamera dari bangunan (tanpa tapak dan konteks yang melebar)
-      const box = new Box3();
-      floors.forEach((n) => {
+      meshes.forEach((n) => {
         if (['pondasi', 'struktur', 'arsitektur', 'fasad'].includes(n.userData.kategori)) box.expandByObject(n);
       });
       const size = box.getSize(new Vector3());
       box.getCenter(target);
+      awal.copy(target);
       half = Math.max(size.x, size.y, size.z) * 0.42;
       controls?.target.copy(target);
       placeCamera();
@@ -144,18 +267,64 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     },
   );
 
-  return {
-    showLevel(l) {
-      level = l;
+  const view = (name: ViewName) => {
+    arah.set(...ARAH[name]).normalize();
+    target.copy(awal);
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
+    controls?.target.copy(target);
+    placeCamera();
+    controls?.update();
+    draw();
+  };
+
+  const api: Viewer = {
+    onPick: () => {},
+    showLevel(l) { level = l; apply(); },
+    showGroup(group, on) {
+      KELOMPOK[group].forEach((k) => (on ? off.delete(k) : off.add(k)));
+      apply();
+    },
+    showSite(on) { site = on; apply(); },
+    showPins(on) { pinsOn = on; draw(); },
+    setPins(list) {
+      pinLayer.replaceChildren();
+      pins = list.flatMap((pin, i) => {
+        if (!pin) return [];
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'pin';
+        el.dataset.pin = String(i);
+        el.textContent = pin.label;
+        el.title = pin.title;
+        el.setAttribute('aria-label', `${pin.label}. ${pin.title}`);
+        pinLayer.append(el);
+        return [{ pin, el, pos: new Vector3(...pin.point) }];
+      });
+      draw();
+    },
+    setCut(axis, ratio) { cut = axis ? { axis, ratio } : null; apply(); },
+    view,
+    clearSelection() { dropSelection(); draw(); },
+    reset() {
+      level = null;
+      site = true;
+      pinsOn = true;
+      cut = null;
+      off.clear();
+      dropSelection();
+      view('iso');
       apply();
     },
     dispose() {
       disposed = true;
       resize.disconnect();
       controls?.dispose();
+      dropSelection();
       trash.forEach((x) => x.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
     },
   };
+  return api;
 }

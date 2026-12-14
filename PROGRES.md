@@ -1,11 +1,15 @@
 # Progres BIM Studio
 
-**Posisi (14 Des 2026):** P0 selesai (kerangka situs). P1 pipa data selesai: `pipa/` membangun `data/` (model.glb
-3,25 MB, 4.283 elemen; RAB Rp 286.222.282.143 = xlsx; 21 tugas, 98 minggu; 10 kelompok clash; 89 lembar gambar);
-tab Model menampilkan `model.glb` dengan isolasi lantai. Status: draf atas delegasi, belum ditinjau Defsa.
+**Posisi (14 Des 2026):** P0, P1, P2 selesai. P2: tab Model interaktif (klik elemen → kartu data, RAB, jadwal,
+gambar; filter lantai dan kategori; potongan; tampilan isometrik/atas/depan; reset; sembunyikan objek situs; pin
+isu clash). Uji: `npm run build`, klik kolom/balok/pin di desktop dan HP (`docs/img/`), ±60 fps (Iris Xe).
+Status: draf atas delegasi, belum ditinjau Defsa.
 
-**Langkah berikutnya:** P2 tab Model + klik elemen (`data/elemen.json`, `extras.elemen` di glb untuk faceIndex →
-GlobalId). Lalu P3 Jadwal 4D (`jadwal.json` `tautan_4d`).
+**Langkah berikutnya:** P3 Jadwal 4D (`jadwal.json` `tautan_4d`; pencocokan elemen sudah ada di `app/src/data.ts`).
+
+**Catatan P2:** tautan jadwal dan lembar gambar berlabel [Asumsi] (gambar dipilih dari judul lembar,
+`lembarElemen`). Isu K-04b tidak punya titik di sumber, jadi 9 pin di model dan 10 di daftar; beberapa pin
+berdekatan saling menutup (pakai daftar).
 
 **Catatan data:** Σ biaya kegiatan jadwal xlsx (Rp 257.857.917.002) beda Rp 5.161 dari RAB 8b I-VII
 (SMKK 2.757.100.816 vs 2.757.100.811) di sumber; tidak diubah. Lantai elemen dihitung dari elevasi

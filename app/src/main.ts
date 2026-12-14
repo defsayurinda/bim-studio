@@ -56,6 +56,11 @@ async function render() {
     const { createViewer } = await import('./viewer'); // Three.js dimuat hanya bila perlu
     if (id !== renderId) return;
     viewer = createViewer(host, host.dataset.viewer === 'interactive', t('viewer.label'));
+    const model = app.querySelector<HTMLElement>('[data-model]');
+    if (model) {
+      const { mountModel } = await import('./model-ui');
+      if (id === renderId) mountModel(model, viewer);
+    }
   } catch (err) {
     console.error(err);
     host.innerHTML = `<p class="stage-error">${t('viewer.error')}</p>`;
@@ -75,12 +80,6 @@ app.addEventListener('click', (e) => {
     void render();
     app.querySelector<HTMLElement>(`[data-lang="${lang}"]`)?.focus();
     return;
-  }
-  const btn = target.closest<HTMLElement>('[data-level]');
-  if (btn) {
-    const value = btn.dataset.level!;
-    viewer?.showLevel(value === 'all' ? null : Number(value));
-    app.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
   }
 });
 
