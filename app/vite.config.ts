@@ -4,4 +4,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: '/bim-studio/',
   build: { chunkSizeWarningLimit: 700 },
+  // data/ (hasil pipa P1) berada di luar app/: izinkan server dev membacanya; build menyalin lewat import ?url
+  server: { fs: { allow: ['..'] } },
 });
