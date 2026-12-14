@@ -50,12 +50,23 @@ async function render() {
   document.documentElement.lang = getLang();
   app.innerHTML = shell(route.nav, route.html());
 
+  // tab Biaya mengisi dirinya sendiri dulu (tabel tetap tampil bila WebGL gagal)
+  let pasangBiaya: ((v: Viewer) => void) | undefined;
+  const biaya = app.querySelector<HTMLElement>('[data-biaya]');
+  if (biaya) {
+    const { mountBiaya } = await import('./tab-biaya');
+    if (id !== renderId) return;
+    pasangBiaya = await mountBiaya(biaya);
+    if (id !== renderId) return;
+  }
+
   const host = app.querySelector<HTMLElement>('[data-viewer]');
   if (!host) return;
   try {
     const { createViewer } = await import('./viewer'); // Three.js dimuat hanya bila perlu
     if (id !== renderId) return;
     viewer = createViewer(host, host.dataset.viewer === 'interactive', t('viewer.label'));
+    pasangBiaya?.(viewer);
     const model = app.querySelector<HTMLElement>('[data-model]');
     if (model) {
       const { mountModel } = await import('./model-ui');

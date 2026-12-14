@@ -1,11 +1,18 @@
 # Progres BIM Studio
 
-**Posisi (14 Des 2026):** P0, P1, P2 selesai. P2: tab Model interaktif (klik elemen → kartu data, RAB, jadwal,
+**Posisi (14 Des 2026):** P0, P1, P2, P4 selesai. P2: tab Model interaktif (klik elemen → kartu data, RAB, jadwal,
 gambar; filter lantai dan kategori; potongan; tampilan isometrik/atas/depan; reset; sembunyikan objek situs; pin
 isu clash). Uji: `npm run build`, klik kolom/balok/pin di desktop dan HP (`docs/img/`), ±60 fps (Iris Xe).
 Status: draf atas delegasi, belum ditinjau Defsa.
 
-**Langkah berikutnya:** P3 Jadwal 4D (`jadwal.json` `tautan_4d`; pencocokan elemen sudah ada di `app/src/data.ts`).
+**Langkah berikutnya:** P3 Jadwal 4D (`jadwal.json` `tautan_4d`; pencocokan elemen sudah ada di `app/src/data.ts`),
+lalu P5 Gambar + Koordinasi.
+
+**P4 (tab Biaya 5D):** KPI, komposisi 7 divisi, kurva S rencana + cashflow bulanan/mingguan, RAB bertingkat
+(cari, urut, lipat, CSV), BOQ tertaut model dua arah (`viewer.highlight`). Uji: `npm test` (total Rp 286.222.282.143,
+rekap, cashflow, CSV, tautan BOQ), `npm run build`, desktop + HP (`docs/img/p4-*`). Draf atas delegasi.
+Bulan cashflow dari tanggal mulai minggu [Asumsi]. `rab.json` juga memuat pagu Rp 168 miliar (RAB lebih
+Rp 118,2 miliar); belum ditampilkan, menunggu keputusan Defsa.
 
 **Catatan P2:** tautan jadwal dan lembar gambar berlabel [Asumsi] (gambar dipilih dari judul lembar,
 `lembarElemen`). Isu K-04b tidak punya titik di sumber, jadi 9 pin di model dan 10 di daftar; beberapa pin
