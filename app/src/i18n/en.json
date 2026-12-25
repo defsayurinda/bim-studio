@@ -18,8 +18,6 @@
   "home.tools": "Tools I built",
   "home.tool.geofem": "A 3D finite element application for geotechnics, written in Python.",
   "home.tool.geofem.link": "See the GeoFEM 3D code",
-  "home.tool.plugin.title": "Workflow plugin",
-  "home.tool.plugin": "Project rules and templates for an AI assistant: sources for numbers, cross-checks and data labels.",
   "home.tool.script.title": "Python scripts",
   "home.tool.script": "Rerunnable design calculations, Excel generation and IFC model reading.",
   "home.about": "Profile",

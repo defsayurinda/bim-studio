@@ -2,7 +2,7 @@
    `python keluarga/sebar.py`. Pakai: <menu-defsa aktif="bim"></menu-defsa>. Bahasa mengikuti <html lang>. */
 (() => {
   const WEB = [
-    ['pusat', 'https://defsayurinda.github.io/defsa-pusat/', { id: 'Pusat', en: 'Home' }, { id: 'Semua karya, skill, dan cara kerja', en: 'All work, skills, and workflow' }],
+    ['pusat', 'https://defsayurinda.github.io/defsa-pusat/', { id: 'Pusat', en: 'Home' }, { id: 'Karya pilihan, kemampuan, dan CV', en: 'Selected work, skills, and CV' }],
     ['karya', 'https://geosr-lab.github.io/portofolio/', { id: 'Karya dan CV', en: 'Work and CV' }, { id: 'Laporan, perhitungan, model, CV', en: 'Reports, calculations, models, CV' }],
     ['bim', 'https://defsayurinda.github.io/bim-studio/', { id: 'BIM Studio', en: 'BIM Studio' }, { id: 'Rumah sakit 6 lantai dalam 3D, 4D, 5D', en: 'Six-storey hospital in 3D, 4D, 5D' }],
     ['geosr', 'https://geosr-lab.github.io/', { id: 'GeoSR', en: 'GeoSR' }, { id: 'Kalkulator dan praktikum mekanika tanah', en: 'Soil mechanics calculators and lab' }],

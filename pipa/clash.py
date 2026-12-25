@@ -45,6 +45,9 @@ def bangun():
     wb = openpyxl.load_workbook(XLSX_CLASH, data_only=True)
     kelompok = tabel(wb["Daftar Clash"])
     for k in kelompok:
+        for n, v in k.items():
+            if isinstance(v, str):   # keterangan internal tidak ikut ke situs
+                k[n] = v.replace("AI struktur", "Struktur").replace("disetujui atas delegasi Defsa", "keputusan")
         k["kritis"] = k["kritis"] == "ya"
         k["titik_contoh"] = titik(k["contoh"])
     contoh = tabel(wb["Contoh Clash"])
@@ -56,7 +59,7 @@ def bangun():
     return {
         "judul": "Koordinasi dan clash model federasi (Tahap 7.2)",
         "catatan": CATATAN,
-        "status": "draf, disetujui atas delegasi Defsa 22 Nov 2026 (studi kasus)",
+        "status": "draf, keputusan koordinasi 22 Nov 2026 (studi kasus)",
         "sumber": sumber_rel(XLSX_CLASH),
         "koordinat": "IFC dunia, meter (x, y datar; z elevasi); lihat model.json 'koordinat'",
         "ringkasan": tabel(wb["Ringkasan"]),

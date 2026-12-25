@@ -1,7 +1,7 @@
 // Mesin tampilan bersama (BIM Studio dan halaman pusat): bahan, cahaya, langit, sungai, pohon, dan animasi pasang per elemen.
 // Lingkungan di luar tapak, isi ruang di balik kaca, dan pohon latar adalah [Asumsi visual], bukan data studi kasus.
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DepthTexture, DirectionalLight, DoubleSide, EquirectangularReflectionMapping,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DepthTexture, DirectionalLight, DoubleSide, EquirectangularReflectionMapping,
   Euler, FloatType, FogExp2, Group, HalfFloatType, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh,
   MeshDepthMaterial, MeshStandardMaterial, NearestFilter, NeutralToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Plane,
   PlaneGeometry, PMREMGenerator, Quaternion, RepeatWrapping, RGBADepthPacking, RGBAFormat, Scene, SRGBColorSpace, Texture, TextureLoader,
@@ -267,6 +267,13 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
   const muatLangit = async (s: Suasana) => {
     if (langit[s]) return;
     const [hdr, latar] = await Promise.all([new HDRLoader().loadAsync(url(`cahaya-${s}.hdr`)), pemuat.loadAsync(url(`langit-${s}.webp`))]);
+    if (s === 'senja') { // cahaya langit dibuat lebih netral supaya dinding putih tidak menjadi merah muda
+      const d = hdr.image.data as unknown as Uint16Array;
+      for (let i = 0; i < d.length; i += 4) {
+        const w = [0, 1, 2].map((k) => DataUtils.fromHalfFloat(d[i + k])), l = w[0] * 0.21 + w[1] * 0.72 + w[2] * 0.07;
+        for (let k = 0; k < 3; k++) d[i + k] = DataUtils.toHalfFloat(l + (w[k] - l) * 0.4);
+      }
+    }
     hdr.mapping = latar.mapping = EquirectangularReflectionMapping;
     latar.colorSpace = SRGBColorSpace;
     langit[s] = { env: simpan(pmrem.fromEquirectangular(hdr).texture), latar: simpan(latar) };

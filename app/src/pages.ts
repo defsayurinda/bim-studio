@@ -55,8 +55,6 @@ export const home = () => `
     <div class="cards">
       ${card('GeoFEM 3D', 'home.tool.geofem', `<a href="https://github.com/geosr-lab/geofem3d">${t('home.tool.geofem.link')}</a>`)}
       ${linkCard('GeoSR', 'geosr', 'https://geosr-lab.github.io/', td('bukaGeosr'))}
-      ${linkCard('Adaptasi', 'adaptasi', 'https://github.com/defsayurinda/adaptasi', td('kode', { n: 'Adaptasi' }))}
-      ${card(t('home.tool.plugin.title'), 'home.tool.plugin')}
       ${card(t('home.tool.script.title'), 'home.tool.script')}
     </div>
   </section>
@@ -130,7 +128,7 @@ export const work = () => `
   }).join('')}</ol>
   <section class="block">
     <h2>${td('prinsip')}</h2>
-    <ul class="prinsip">${(['p1', 'p2', 'p3', 'p4'] as const).map((k) => `<li>${td(k)}</li>`).join('')}</ul>
+    <ul class="prinsip">${(['p1', 'p2', 'p3'] as const).map((k) => `<li>${td(k)}</li>`).join('')}</ul>
   </section>`;
 
 export const video = () => `

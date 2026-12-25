@@ -18,8 +18,6 @@
   "home.tools": "Alat buatan sendiri",
   "home.tool.geofem": "Aplikasi elemen hingga 3D untuk geoteknik, ditulis dengan Python.",
   "home.tool.geofem.link": "Lihat kode GeoFEM 3D",
-  "home.tool.plugin.title": "Plugin alur kerja",
-  "home.tool.plugin": "Aturan dan templat kerja proyek untuk asisten AI: sumber angka, cek silang, dan label data.",
   "home.tool.script.title": "Skrip Python",
   "home.tool.script": "Hitungan desain, penyusunan Excel, dan pembacaan model IFC yang bisa diulang.",
   "home.about": "Profil",

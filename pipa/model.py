@@ -146,7 +146,7 @@ def info_elemen(e):
         "id": e.GlobalId, "kelas": e.is_a(), "tipe": tipe, "kategori": kat, "kelompok": kel,
         "lantai_ifc": c.Name if c else None, "dimensi": dim,
         "volume_m3": round(vol, 4) if vol is not None else None,
-        "mutu": ps.get("RSTB_Mutu"), "tahap_desain": ps.get("RSTB_Tahap"), "sumber_desain": ps.get("RSTB_Sumber"),
+        "mutu": ps.get("RSTB_Mutu"), "tahap_desain": ps.get("RSTB_Tahap"), "sumber_desain": re.sub(r"usulan AI, atas delegasi Defsa ", "usulan desain, ", ps.get("RSTB_Sumber") or "") or None,
         "rab": rab,
     }
 
