@@ -4,19 +4,24 @@ Diperbarui: 25 Des 2026. Mode: Delegasi.
 
 ## Sekarang
 
-- P0-P5 selesai (P5: tab Gambar dan Koordinasi). Status: draf atas delegasi, belum ditinjau Defsa.
+- P0-P7 selesai (25 Des 2026: P5 Gambar + Koordinasi, P6 Dimensi BIM + Cara kerja, P7 beranda + tur). Status: draf atas delegasi, belum ditinjau Defsa.
 
 ## Langkah berikutnya (persis)
 
-1. P6 Dimensi BIM 1D-10D + Cara saya kerja (`00 RANCANGAN.md`); zona K3 dari `app/src/alat.ts` bisa dipakai 8D.
-2. P7 beranda, tur 2 menit, EN; P8 video Blender; P9 audit + rilis.
+1. P8 video Blender animasi konstruksi 1-2 menit (Sonnet, medium); halaman Video masih "Belum diisi".
+2. P9 audit angka vs sumber, privasi, kinerja, tampilan HP, lalu rilis v1.0 (Opus, high).
 
 ## Menunggu Defsa
 
 - Pagu Rp 168 miliar (RAB Rp 286,2 miliar) ditampilkan di tab Biaya atau tidak.
-- Foto profil, isi CV, sertifikat.
+- Foto profil dan sertifikat (CV menaut ke situs portofolio).
 
 ## Catatan per paket
+
+**P6-P7 (25 Des 2026):** `tab-dimensi.ts` + `dimensi-data.ts` (1D-10D, angka dihitung dari data; karbon, energi, jadwal
+perawatan, dan produktivitas tidak ada di sumber, ditulis [ANGKA BELUM ADA]); halaman Cara kerja 6 langkah; beranda
+dengan angka kunci (`fakta.ts`, dicocokkan ke data oleh uji), tautan CV, GeoSR, Adaptasi; `tur.ts` 8 langkah × 15 detik
+(jeda, maju, mundur; tidak maju sendiri bila gerak dikurangi). Uji: 13 lolos, Playwright 1280 dan 375 px ID/EN bersih.
 
 **P5 (25 Des 2026):** `tab-gambar.ts` (89 lembar, saring disiplin, cari, zoom/geser/cubit, tautan `#/proyek/gambar/<no>`,
 "Lihat di model" menyorot elemen terkait [Asumsi]); `tab-koordinasi.ts` (KPI, 10 isu dengan kamera ke titik, 300 contoh
