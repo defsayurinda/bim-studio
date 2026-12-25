@@ -5,11 +5,12 @@ Diperbarui: 25 Des 2026. Mode: Delegasi.
 ## Sekarang
 
 - P0-P8 selesai. P8 (25 Des 2026): bentuk elemen baru, mesin 3D `studio.ts`, animasi 4D, alat berat, video konstruksi, menu dan
-  palet bersama semua web. Status: draf atas delegasi, belum ditinjau Defsa.
+  palet bersama semua web. Status: disetujui Defsa untuk rilis v1.0 (25 Des 2026).
+- Rilis: https://github.com/defsayurinda/bim-studio/releases/tag/v1.0.0
 
 ## Langkah berikutnya (persis)
 
-1. P9: Defsa meninjau situs, lalu rilis v1.0 (Opus, medium).
+1. Tidak ada paket terbuka. Bila data studi kasus berubah: jalankan `pipa/`, lalu `python skrip/ambil.py` di `../12 Pusat`.
 
 ## Menunggu Defsa
 
