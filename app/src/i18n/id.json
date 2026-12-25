@@ -39,6 +39,8 @@
   "level.roof": "Atap",
   "level.hint": "Klik elemen untuk melihat datanya. Seret untuk memutar, gulir atau cubit untuk memperbesar.",
   "viewer.note": "Model federasi IFC 7 (arsitektur + struktur + MEP), 4.283 elemen",
+  "viewer.dusk": "Suasana senja",
+  "viewer.day": "Suasana siang",
   "viewer.label": "Model BIM RS Tepian Batanghari, 6 lantai dengan basement",
   "viewer.error": "Penampil 3D tidak bisa dibuka di peramban ini. Coba peramban yang mendukung WebGL.",
   "soon": "Belum diisi",

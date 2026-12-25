@@ -376,8 +376,9 @@ def timbul(pol, depan, belakang):
 def huruf(h, lo, hi):
     pol = _poligon_huruf(h)
     a = pol.bounds
-    s = min(hi[2] - lo[2], (hi[0] - lo[0]) * 1.08 / (a[2] - a[0]))
-    pol = shapely.affinity.affine_transform(pol, [s, 0, 0, s, (lo[0] + hi[0]) / 2 - s * (a[0] + a[2]) / 2, lo[2]])
+    s = hi[2] - lo[2]   # tinggi semua huruf sama; huruf lebar dirapatkan mendatar
+    sx = min(s, (hi[0] - lo[0]) * 1.06 / (a[2] - a[0]))
+    pol = shapely.affinity.affine_transform(pol, [sx, 0, 0, s, (lo[0] + hi[0]) / 2 - sx * (a[0] + a[2]) / 2, lo[2]])
     return [("biru", timbul(pol, lo[1], hi[1]))]
 
 

@@ -25,7 +25,7 @@ export interface Studio {
   pohonTapak: Group;
   lingkungan: Group;
   siap: Promise<void>;
-  suasana(s: Suasana): void;
+  suasana(s: Suasana): Promise<void>;
   /** Minggu mulai dan selesai per GlobalId; null = tampil jadi semua. */
   jadwal(r: Map<string, [number, number]> | null): void;
   minggu(w: number): void;
@@ -34,12 +34,17 @@ export interface Studio {
   waktu(t: number): void;
   bayangan(): void;
   ukuran(w: number, h: number): void;
-  render(camera: PerspectiveCamera): void;
+  /** cepat = tanpa oklusi ambien dan tanpa memperbarui pantulan sungai (saat kamera bergerak). */
+  render(camera: PerspectiveCamera, cepat?: boolean): void;
+  /** Latar polos untuk tampilan teknis (per lantai, sorotan); null = langit dan lingkungan kembali. */
+  polos(warna: string | null): void;
+  /** Bahan permukaan bertekstur untuk objek tambahan (tanah kerja, jalan sementara). */
+  bahan(n: string, warna?: string): MeshStandardMaterial;
   dispose(): void;
 }
 
 const SUASANA = {
-  siang: { matahari: '#fff0d8', kuat: 3.3, arah: [0.83, 1.02, 0.56], putar: 0, env: 0.95, latar: 1.0, kabut: '#b9cbd8', padat: 0.0011, malam: 0, pajanan: 0.92 },
+  siang: { matahari: '#fff0d8', kuat: 3.7, arah: [0.83, 1.02, 0.56], putar: 0, env: 0.95, latar: 1.0, kabut: '#b9cbd8', padat: 0.0011, malam: 0, pajanan: 1.0 },
   senja: { matahari: '#ff9d63', kuat: 1.5, arah: [-0.75, 0.34, 0.42], putar: 2.55, env: 0.42, latar: 0.85, kabut: '#6f6a88', padat: 0.0014, malam: 1, pajanan: 1.0 },
 } as const;
 
@@ -267,6 +272,14 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
     hdr.dispose();
   };
   let kini: Suasana = 'siang';
+  let warnaPolos: string | null = null;
+  const terapPolos = () => {
+    scene.background = new Color(warnaPolos!);
+    scene.backgroundIntensity = 1;
+    scene.fog = null;
+    if (langit[kini]) scene.environment = langit[kini].env;
+    scene.environmentIntensity = SUASANA[kini].env * 1.15;
+  };
   const suasana = (s: Suasana) => {
     kini = s;
     const p = SUASANA[s];
@@ -280,6 +293,7 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
     renderer.toneMappingExposure = p.pajanan;
     const pasang = () => {
       if (kini !== s || !langit[s]) return;
+      if (warnaPolos) return terapPolos();
       scene.environment = langit[s].env;
       scene.background = langit[s].latar;
       scene.environmentRotation = scene.backgroundRotation = new Euler(0, p.putar, 0);
@@ -296,12 +310,18 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
   const pohonTapak = new Group();
   scene.add(lingkungan, pohonTapak);
   const MUKA = -0.93, AIR = -6.43, TEPI = 25.2, SEBERANG = 285;
-  const profil = (x: number, z: number) => {
+  const LERENG = [21.5, 20.5, 19, 16.5, 14.5, 15, 17.5]; // lebar lereng tiap 20 m (TP-Lereng di IFC)
+  const lebarLereng = (x: number) => {
+    const u = Math.min(6, Math.max(0, (x + 60) / 20)), i = Math.min(5, Math.floor(u));
+    return LERENG[i] + (LERENG[i + 1] - LERENG[i]) * (u - i);
+  };
+  const garisAir = (x: number) => { let a = TEPI, b = TEPI + 45; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (profil(x, m) > AIR) a = m; else b = m; } return a; };
+  const profil = (x: number, z: number): number => {
     const goyang = Math.sin(x * 0.013) * 5 + Math.sin(x * 0.041 + 1) * 2;
     const jauh = Math.min(1, Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 75), Math.max(0, -z - 80)) / 60));
     const ombak = (Math.sin(x * 0.031 + z * 0.017) + Math.sin(z * 0.043 - x * 0.011)) * 0.55 * jauh;
     if (z <= TEPI) return MUKA + ombak * Math.min(1, (TEPI - z) / 20);
-    const lebar = 20 + goyang * jauh;
+    const lebar = lebarLereng(x) * (1 - jauh) + (20 + goyang) * jauh;
     if (z < TEPI + lebar + 10) return MUKA - Math.min(1, (z - TEPI) / lebar) * 6 - Math.max(0, z - TEPI - lebar) * 0.3;
     if (z < SEBERANG + goyang * 2) return -10;
     return Math.min(MUKA + 0.6, -10 + (z - SEBERANG - goyang * 2) * 0.5) + ombak;
@@ -353,8 +373,8 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
   // tepi batu di garis air
   const tepi = new BufferGeometry(), tp: number[] = [], ti: number[] = [];
   for (let i = 0; i <= 200; i++) {
-    const x = -700 + i * 7, z0 = 25.2 + (Math.abs(x) < 70 ? 16.2 : 17) + Math.sin(x * 0.09) * 0.8 + (Math.abs(x) < 72 ? 0 : Math.sin(x * 0.013) * 4);
-    [[0, 0.25], [2.2, -0.55], [5, -1.6], [8, -3]].forEach(([d, y]) => tp.push(x, Math.max(AIR - 3, profil(x, z0) + 0.32 + y * 0.9 + 0.12), z0 + d));
+    const x = -700 + i * 7, z0 = garisAir(x) - 3.4 + Math.sin(x * 0.21) * 0.35;
+    [[0, 0.05], [1.2, 0.42], [4.2, 0.4], [8, 0.1]].forEach(([d, y]) => tp.push(x, profil(x, z0 + d) + y + (Math.abs(x) < 78 ? 0.15 : 0), z0 + d));
     if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k, b = i * 4 + k; ti.push(a, a + 1, b, b, a + 1, b + 1); }
   }
   tepi.setAttribute('position', new BufferAttribute(new Float32Array(tp), 3));
@@ -518,6 +538,7 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
     scene.add(gltf.scene);
     tanam(pohonTapak, info.pohon, tinggi, true);
   });
+  let bayangLalu = 0;
   const siap = Promise.all([muatModel, suasana('siang'), ...tunggu]).then(() => { renderer.shadowMap.needsUpdate = true; });
 
   // ------------------------------------------------------------ gambar akhir: oklusi ambien, pendar lampu, tone mapping
@@ -543,12 +564,17 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
       pendar!.setSize(W / 2, H / 2);
     }
   };
-  const render = (camera: PerspectiveCamera) => {
-    segar = true;
+  const render = (camera: PerspectiveCamera, cepat = false) => {
+    segar = !cepat;
     if (!sasaran || !kerja || !gtao || !keluar) { renderer.render(scene, camera); return; }
     renderer.setRenderTarget(sasaran);
     renderer.clear();
     renderer.render(scene, camera);
+    if (cepat) {
+      renderer.setRenderTarget(null);
+      keluar.render(renderer, null as never, sasaran, 0, false);
+      return;
+    }
     gtao.camera = camera;
     const u = gtao.gtaoMaterial.uniforms, d = gtao.pdMaterial.uniforms;
     u.cameraNear.value = camera.near;
@@ -570,7 +596,19 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
       }
       renderer.shadowMap.needsUpdate = true;
     },
-    minggu(w) { seragam.uMinggu.value = w; renderer.shadowMap.needsUpdate = true; },
+    minggu(w) {
+      seragam.uMinggu.value = w;
+      const t = performance.now(); // bayangan paling sering 6x per detik saat animasi berjalan
+      if (t - bayangLalu > 160) { bayangLalu = t; renderer.shadowMap.needsUpdate = true; }
+    },
+    polos(w) {
+      if (w === warnaPolos) return;
+      warnaPolos = w;
+      lingkungan.visible = !w;
+      if (w) terapPolos();
+      else void suasana(kini);
+    },
+    bahan: (n, w) => luar(n, w),
     potong(a) { seragam.uPotong.value = a ? 1 : 0; },
     waktu(t) {
       if (air) (air.material as unknown as { uniforms: { time: { value: number } } }).uniforms.time.value = t * 0.35;
