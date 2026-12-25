@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}</style><script type="module">
+import { WebGLRenderer, PerspectiveCamera } from 'three';
+import { buatStudio } from './src/studio.ts';
+import { asetStudio } from './src/aset.ts';
+const r = new WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const s = buatStudio(r, asetStudio, new URLSearchParams(location.search).get('mutu') ?? 'tinggi'); s.ukuran(innerWidth, innerHeight);
+window.gambar = async (p, t, fov = 35, suasana = 'siang') => { await s.siap; await s.suasana(suasana); const c = new PerspectiveCamera(fov, innerWidth / innerHeight, 1, 3000); c.position.set(...p); c.lookAt(...t); c.updateMatrixWorld();
+ const a = performance.now(); s.render(c); r.getContext().finish(); const b = performance.now(); s.render(c); const px = new Uint8Array(4); r.getContext().readPixels(0,0,1,1,r.getContext().RGBA,r.getContext().UNSIGNED_BYTE,px); return [Math.round(b-a), Math.round(performance.now()-b), r.info.render.calls, r.info.render.triangles]; };
+window.s = s;
+</script>

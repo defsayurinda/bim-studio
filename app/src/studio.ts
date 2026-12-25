@@ -110,7 +110,7 @@ function permukaan(n: string): { warna: string; kasar?: string; pancar?: string 
     return { warna: `vec3 tx = petak(uTx, .25); diffuseColor.rgb *= clamp(${lum} / .25, .55, 1.35) * (.9 + .2 * derau(bid * .35));` };
   }
   if (n === 'rumput' || n === 'lereng') {
-    return { warna: 'vec3 tx = petak(uTx, .3); vec3 t2 = petak(uTx, .043); float mk = derau(vDunia.xz * .035) * .6 + derau(vDunia.xz * .21) * .4; diffuseColor.rgb = tx * (.55 + t2 * 3.6) * mix(vec3(.95, 1.12, .7), vec3(1.25, 1.22, .85), mk) * 1.35;' };
+    return { warna: 'vec3 tx = petak(uTx, .3); vec3 t2 = petak(uTx, .043); float mk = derau(vDunia.xz * .035) * .6 + derau(vDunia.xz * .21) * .4; diffuseColor.rgb = tx * (.55 + t2 * 3.6) * mix(vec3(.80, .98, .72), vec3(1.05, 1.02, .82), mk) * 1.05;' };
   }
   if (n === 'aspal') return { warna: 'vec3 tx = petak(uTx, .11); vec3 t2 = petak(uTx, .63); diffuseColor.rgb = mix(tx, t2, .65) * (.8 + .35 * derau(bid * .13));' };
   if (n === 'paving') return { warna: `vec3 tx = petak(uTx, .3); diffuseColor.rgb = mix(vec3(${lum}), tx, .45) * 1.25;` };
@@ -350,6 +350,20 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
   for (let i = 0; i < 130; i++) garis.setMatrixAt(i, new Matrix4().makeTranslation((i - 65) * 8, MUKA + 0.065, -72.5));
   lingkungan.add(garis);
 
+  // tepi batu di garis air
+  const tepi = new BufferGeometry(), tp: number[] = [], ti: number[] = [];
+  for (let i = 0; i <= 200; i++) {
+    const x = -700 + i * 7, z0 = 25.2 + (Math.abs(x) < 70 ? 16.2 : 17) + Math.sin(x * 0.09) * 0.8 + (Math.abs(x) < 72 ? 0 : Math.sin(x * 0.013) * 4);
+    [[0, 0.25], [2.2, -0.55], [5, -1.6], [8, -3]].forEach(([d, y]) => tp.push(x, Math.max(AIR - 3, profil(x, z0) + 0.32 + y * 0.9 + 0.12), z0 + d));
+    if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k, b = i * 4 + k; ti.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  tepi.setAttribute('position', new BufferAttribute(new Float32Array(tp), 3));
+  tepi.setIndex(ti);
+  tepi.computeVertexNormals();
+  const batu = new Mesh(simpan(tepi), luar('batu'));
+  batu.receiveShadow = true;
+  lingkungan.add(batu);
+
   // sungai: pantulan cermin pada mutu tinggi, pantulan langit saja pada mutu hemat
   let air: Water | null = null;
   const riak = (() => {
@@ -376,8 +390,8 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
   const bidangAir = simpan(new PlaneGeometry(2600, 262));
   let segar = true;
   if (tinggi) {
-    air = new Water(bidangAir, { textureWidth: 1024, textureHeight: 1024, waterNormals: riak, sunDirection: new Vector3(0, 1, 0), sunColor: 0x000000, waterColor: 0x2c3a30, distortionScale: 1.6, fog: true });
-    (air.material as unknown as { uniforms: { size: { value: number } } }).uniforms.size.value = 0.55;
+    air = new Water(bidangAir, { textureWidth: 1024, textureHeight: 1024, waterNormals: riak, sunDirection: new Vector3(0, 1, 0), sunColor: 0x000000, waterColor: 0x2c3a30, distortionScale: 0.9, fog: true });
+    (air.material as unknown as { uniforms: { size: { value: number } } }).uniforms.size.value = 5;
     const asli = air.onBeforeRender;
     air.onBeforeRender = (...a) => { if (segar) { segar = false; asli.apply(air!, a); } };
     simpan(air.material as Material);

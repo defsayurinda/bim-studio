@@ -23,7 +23,7 @@ BAHAN = {  # warna sRGB, kasar, logam; dipakai juga oleh app/src/bahan.ts lewat 
     "vinil": ("#b7c4c1", .5, 0), "epoksi": ("#8d979c", .35, 0), "inti": ("#d8d2c6", .8, 0),
     "kaca_pita": ("#31434f", .06, 0), "kaca_tirai": ("#24506f", .05, 0), "kaca_pintu": ("#9fc0c9", .08, 0),
     "aluminium": ("#2b3036", .38, .85), "krom": ("#c9ccd0", .22, 1), "pintu": ("#9a7350", .55, 0),
-    "panel_putih": ("#ecebe6", .36, .05), "panel_abu": ("#8d9296", .42, .1), "panel_tua": ("#33373c", .42, .15),
+    "panel_putih": ("#dedcd5", .36, .05), "panel_abu": ("#8d9296", .42, .1), "panel_tua": ("#33373c", .42, .15),
     "rumput": ("#6b8a4a", 1, 0), "lereng": ("#71875a", 1, 0), "aspal": ("#4a4d50", .95, 0), "paving": ("#b0a698", .9, 0),
     "air": ("#3b5a5e", .08, 0), "marka_putih": ("#f2f1ec", .7, 0), "marka_kuning": ("#e5b32e", .7, 0),
     "dek": ("#5f6b76", .85, 0), "atap": ("#a9aba9", .9, 0), "pagar": ("#23282b", .45, .7),
@@ -452,7 +452,9 @@ def bentuk(kelas, tipe, kategori, v, f):
     """-> daftar (bahan, titik, normal, segitiga) untuk satu elemen."""
     lo, hi = v.min(0), v.max(0)
     keluar = lambda daftar: [(b, *x) for b, x in daftar]  # noqa: E731
-    kotakkah = len(f) == 12
+    p = v[f]
+    isi = abs(np.einsum("ij,ij->i", p[:, 0], np.cross(p[:, 1], p[:, 2])).sum()) / 6
+    kotakkah = isi > .97 * float(np.prod(hi - lo))   # kotak penuh, berapa pun jumlah segitiganya
     if tipe.startswith("FS-Kaca") and kotakkah:
         return keluar(kaca(lo, hi, "Biru" in tipe))
     if kelas == "IfcDoor" and " Door" in tipe:
@@ -479,5 +481,10 @@ def bentuk(kelas, tipe, kategori, v, f):
         return [("beton", *tegak(lo, hi))]
     if tipe.startswith("PG-Tiang") and kotakkah:
         return [("panel_abu", *tegak(lo, hi, .02))]
+    if tipe.startswith("TP-Lereng"):   # potongan lereng menyatu: semua muka diberi normal lereng, tanpa garis sambungan
+        a, _, i = rata(v, f)
+        dy = hi[1] - lo[1]
+        n = np.array([0, -(hi[2] - lo[2]) / dy, 1.0])
+        return [("lereng", a, np.repeat([n / np.linalg.norm(n)], len(a), 0), i)]
     b = next((n for a, n in AWALAN if tipe.startswith(a)), {"pondasi": "beton_pondasi", "struktur": "beton"}.get(kategori, "dinding"))
     return [(b, *rata(v, f))]
