@@ -103,7 +103,7 @@ const pasangFrag = (jenis: string) => /* glsl */ `
         float nat = step(.97, r.x) + step(.93, r.y);
         warnaPasang = mix(vec3(.62, .62, .59) * (.9 + .15 * acak(floor(q))), vec3(.33, .32, .3), min(nat, 1.)); pakaiPasang = 1.;
       } else if (tinggi > (tahap - .62) / .3) { warnaPasang = vec3(.56, .56, .53); pakaiPasang = 1.; }` : ''}
-      ${jenis === 'datar' ? 'if (derau(vDunia.xz * .35) * .6 + derau(vDunia.xz * 1.7) * .4 > tahap * 1.05) discard;' : ''}
+      ${jenis === 'datar' ? 'if (!gl_FrontFacing || derau(vDunia.xz * .35) * .6 + derau(vDunia.xz * 1.7) * .4 > tahap * 1.05) discard;' : ''}
       ${jenis === 'naik' ? 'if (tinggi > tahap * 1.02) discard;' : ''}
     }
   }

@@ -4,12 +4,12 @@ Diperbarui: 25 Des 2026. Mode: Delegasi.
 
 ## Sekarang
 
-- P0-P7 selesai (25 Des 2026: P5 Gambar + Koordinasi, P6 Dimensi BIM + Cara kerja, P7 beranda + tur). Status: draf atas delegasi, belum ditinjau Defsa.
+- P0-P8 selesai. P8 (25 Des 2026): bentuk elemen baru, mesin 3D `studio.ts`, animasi 4D, alat berat, video konstruksi, menu dan
+  palet bersama semua web. Status: draf atas delegasi, belum ditinjau Defsa.
 
 ## Langkah berikutnya (persis)
 
-1. P8 video Blender animasi konstruksi 1-2 menit (Sonnet, medium); halaman Video masih "Belum diisi".
-2. P9 audit angka vs sumber, privasi, kinerja, tampilan HP, lalu rilis v1.0 (Opus, high).
+1. P9: Defsa meninjau situs, lalu rilis v1.0 (Opus, medium).
 
 ## Menunggu Defsa
 
@@ -17,6 +17,11 @@ Diperbarui: 25 Des 2026. Mode: Delegasi.
 - Foto profil dan sertifikat (CV menaut ke situs portofolio).
 
 ## Catatan per paket
+
+**P8 (25 Des 2026):** rincian di `01 RENCANA P8 STUDIO.md`. `pipa/bentuk.py` (kaca, kusen, pintu, mobil, pagar), `app/padat.mjs`
+(model 10,6 -> 3,9 MB, urutan segitiga dicek sama), `app/src/studio.ts` + `alat.ts` (disalin ke `../12 Pusat` lewat `ambil.py` di sana),
+`skrip/rekam_video.py` -> `app/public/video/konstruksi.mp4`. Data elemen tidak berubah selain kolom `mesh` dan teks `sumber_desain`.
+Uji: pipa 7, `npm test` 13, build, Playwright 1280 dan 375 px; animasi 58 fps di Iris Xe.
 
 **P6-P7 (25 Des 2026):** `tab-dimensi.ts` + `dimensi-data.ts` (1D-10D, angka dihitung dari data; karbon, energi, jadwal
 perawatan, dan produktivitas tidak ada di sumber, ditulis [ANGKA BELUM ADA]); halaman Cara kerja 6 langkah; beranda

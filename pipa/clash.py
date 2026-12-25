@@ -47,7 +47,7 @@ def bangun():
     for k in kelompok:
         for n, v in k.items():
             if isinstance(v, str):   # keterangan internal tidak ikut ke situs
-                k[n] = v.replace("AI struktur", "Struktur").replace("disetujui atas delegasi Defsa", "keputusan")
+                k[n] = v.replace("AI struktur", "Struktur").replace("AI arsitektur", "Arsitektur").replace("disetujui atas delegasi Defsa", "keputusan")
         k["kritis"] = k["kritis"] == "ya"
         k["titik_contoh"] = titik(k["contoh"])
     contoh = tabel(wb["Contoh Clash"])
