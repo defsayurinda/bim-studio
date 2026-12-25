@@ -62,7 +62,7 @@ def test_lembar_sama_dengan_halaman_pdf():
 
 def test_glb_terbuka_dan_cocok_dengan_elemen():
     p = DATA / "model.glb"
-    assert p.stat().st_size < 15e6
+    assert p.stat().st_size < 5e6
     b = p.read_bytes()
     magic, ver, total = struct.unpack_from("<III", b, 0)
     assert (magic, ver, total) == (0x46546C67, 2, len(b))
@@ -72,10 +72,17 @@ def test_glb_terbuka_dan_cocok_dengan_elemen():
     n_bin, t_bin = struct.unpack_from("<II", b, 20 + n_js)
     assert t_bin == 0x004E4942 and n_bin == g["buffers"][0]["byteLength"]
     for v in g["bufferViews"]:
+        v = v.get("extensions", {}).get("EXT_meshopt_compression", v)   # letak data yang dipadatkan
         assert v["byteOffset"] + v["byteLength"] <= n_bin
     el = baca("elemen.json")["elemen"]
-    di_glb = [e[0] for n in g["nodes"] for e in n["extras"]["elemen"]]
-    assert len(di_glb) == len(set(di_glb)) == len(el)
+    di_glb = set()   # satu elemen boleh terbagi ke beberapa mesh bahan (kaca + kusen), tetapi hanya sekali per mesh
+    for n in g["nodes"]:
+        ids = [e[0] for e in n["extras"]["elemen"]]
+        assert len(ids) == len(set(ids)), n["name"]
+        di_glb |= set(ids)
+    pohon = {e["id"] for e in el if e["mesh"] == "pohon"}   # digambar dari letaknya di model.json
+    assert len(pohon) == len(baca("model.json")["pohon"]) and not pohon & di_glb
+    assert di_glb | pohon == {e["id"] for e in el}
     for n in g["nodes"]:   # rentang segitiga tiap elemen pas dengan indeks mesh
         acc = g["accessors"][g["meshes"][n["mesh"]]["primitives"][0]["indices"]]
         _, a, j = n["extras"]["elemen"][-1]

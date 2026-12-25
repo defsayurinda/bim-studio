@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
@@ -486,7 +487,7 @@ export function buatStudio(renderer: WebGLRenderer, url: (nama: string) => strin
   const meshes: Mesh[] = [];
   let ids: string[] = [];
   let data = new Float32Array(4);
-  const muatModel = Promise.all([new GLTFLoader().loadAsync(url('model.glb')), fetch(url('model.json')).then((r) => r.json()) as Promise<{ pohon: Pohon[] }>, muatPohon]).then(([gltf, info]) => {
+  const muatModel = Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('model.glb')), fetch(url('model.json')).then((r) => r.json()) as Promise<{ pohon: Pohon[] }>, muatPohon]).then(([gltf, info]) => {
     const urut = new Map<string, number>();
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => { if (o instanceof Mesh) meshes.push(o); });

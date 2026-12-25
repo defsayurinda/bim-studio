@@ -10,6 +10,7 @@
   menghitung ulang volume; volume/dimensi elemen dari Qto IFC.
 """
 import json
+import subprocess
 import multiprocessing
 import re
 import struct
@@ -296,6 +297,7 @@ def bangun():
         "bentuk": "Ukuran luar dari IFC; detail kusen, daun pintu, kendaraan, huruf, dan pohon [Asumsi visual BIM Studio]",
     }
     tulis_glb(DATA / "model.glb", daftar, meta)
+    subprocess.run(["node", str(DATA.parent / "app/padat.mjs"), str(DATA / "model.glb")], check=True)   # butuh npm install di app/
     meta["pohon"] = pohon   # x, y, z glTF dan tinggi (m); hanya di model.json
     return elemen, meta, daftar
 
