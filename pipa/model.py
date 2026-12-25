@@ -202,7 +202,10 @@ def tulis_glb(path, grup, meta):
         tengah, skala = (lo + hi) / 2, float((hi - lo).max() / 2) or 1.0
         q = np.round((g["pos"] - tengah) / skala * 32767).astype(np.int16)
         n = np.round(g["nor"] * 127).astype(np.int8)
-        padu = np.column_stack([q, n.astype(np.int16)])
+        el = np.empty(len(q), np.int16)   # titik tidak dibagi antarelemen: animasi 4D bekerja per elemen
+        for i, (_, a, m) in enumerate(g["elemen"]):
+            el[g["idx"][a:a + m]] = i
+        padu = np.column_stack([q, n.astype(np.int16), el])
         _, awal, balik = np.unique(padu, axis=0, return_index=True, return_inverse=True)
         urut = np.argsort(awal)
         ganti = np.empty_like(urut)
