@@ -3,8 +3,8 @@ import { getLang, t, type Key } from './i18n';
 import { lembarElemen, tugasElemen, type Data, type Elemen, type Isu, type ItemRab } from './data';
 import { levelName } from './pages';
 
-const kecil = import.meta.glob<string>('../../data/gambar/kecil/*.webp', { eager: true, query: '?url', import: 'default' });
-const besar = import.meta.glob<string>('../../data/gambar/*.webp', { eager: true, query: '?url', import: 'default' });
+export const kecil = import.meta.glob<string>('../../data/gambar/kecil/*.webp', { eager: true, query: '?url', import: 'default' });
+export const besar = import.meta.glob<string>('../../data/gambar/*.webp', { eager: true, query: '?url', import: 'default' });
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const locale = () => (getLang() === 'id' ? 'id-ID' : 'en-GB');

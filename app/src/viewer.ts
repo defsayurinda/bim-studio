@@ -21,6 +21,8 @@ export interface Viewer {
   setPins(pins: (Pin | null)[]): void;
   setCut(axis: Axis | null, ratio: number): void;
   view(name: ViewName): void;
+  /** Arahkan kamera ke satu titik (koordinat glTF) tanpa mengubah sudut pandang. */
+  focus(point: [number, number, number], zoom?: number, geserKiriPx?: number): void;
   clearSelection(): void;
   /** Sorot sekumpulan elemen (GlobalId); yang lain jadi bayangan. null = kembali normal. */
   highlight(ids: string[] | null): void;
@@ -453,6 +455,26 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     },
     setCut(axis, ratio) { cut = axis ? { axis, ratio } : null; apply(); },
     view,
+    focus(point, zoom = 3, geserKiriPx = 0) {
+      const maju = () => {
+        arah.copy(camera.position).sub(controls?.target ?? target).normalize(); // sudut hasil putaran pengguna
+        target.set(...point);
+        camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+        placeCamera();
+        if (geserKiriPx) {
+          camera.updateMatrixWorld();
+          const mPerPx = (camera.right - camera.left) / zoom / (host.clientWidth || 1);
+          target.addScaledVector(new Vector3().setFromMatrixColumn(camera.matrixWorld, 0), geserKiriPx * mPerPx);
+          placeCamera();
+        }
+        controls?.target.copy(target);
+        controls?.update();
+        draw();
+      };
+      if (host.hasAttribute('aria-busy')) void ready.then(maju); // model selesai dimuat mengatur ulang kamera
+      else maju();
+    },
     clearSelection() { dropSelection(); draw(); },
     highlight(ids) {
       sorot = ids && new Set(ids);

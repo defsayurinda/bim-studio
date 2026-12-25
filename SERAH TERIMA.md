@@ -1,5 +1,7 @@
 # Serah terima BIM Studio
 
+> **SELESAI (25 Des 2026).** P5 dikerjakan; posisi ada di `PROGRES.md`.
+
 - Waktu: 14 Des 2026, ±05.45 UTC (jatah 5 jam 92%, Defsa pindah akun).
 - Folder: `Portofolio/11 BIM Studio` (repo `defsayurinda/bim-studio`, situs defsayurinda.github.io/bim-studio).
 - `main` = `ae533c2` (P0-P4 tayang: PR #1-#4 merged). Serah terima ini di cabang `fitur/serah-terima-p5`.
