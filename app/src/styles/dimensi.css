@@ -1,0 +1,41 @@
+/* Tab Dimensi, Cara kerja, beranda P7, dan tur. Nilai desain hanya dari tokens.css. */
+.dimensi { display: grid; gap: var(--s-5); }
+.d-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
+.d-list .card { gap: var(--s-3); }
+.d-list header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.d-list h2 { font-size: var(--fs-lg); flex: 1 1 9rem; }
+.d-no { font: 700 var(--fs-xl) / 1 var(--font-display); color: var(--c-green); }
+.d-status { font-size: var(--fs-sm); font-weight: 700; border-radius: var(--r-control); padding: 0 var(--s-2); background: var(--c-green-soft); color: var(--c-green); }
+[data-status='sebagian'] .d-status { background: var(--c-orange-soft); color: var(--c-orange-ink); }
+[data-status='penjelasan'] .d-status { background: var(--c-surface-alt); color: var(--c-muted); }
+.d-tabel { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.d-tabel caption { text-align: left; font-weight: 700; padding-bottom: var(--s-1); }
+.d-tabel th, .d-tabel td { text-align: right; padding: var(--s-1) 0; border-bottom: 1px solid var(--c-line); font-variant-numeric: tabular-nums; }
+.d-tabel th:first-child { text-align: left; font-weight: 400; }
+.d-tabel thead th { color: var(--c-muted); }
+
+.alur { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-4); counter-reset: alur; }
+.alur .card { counter-increment: alur; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--s-4); }
+.alur .card::before { content: counter(alur); grid-row: 1 / span 4; font: 700 var(--fs-xl) / 1.1 var(--font-display); color: var(--c-orange-ink); }
+.alur .card > * { grid-column: 2; }
+.alur h2 { font-size: var(--fs-lg); }
+.prinsip { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-2); max-width: 46rem; }
+
+.angka-kunci { margin: var(--s-6) 0 0; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.angka-kunci div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 3px solid var(--c-orange); padding-top: var(--s-2); }
+.angka-kunci dt { color: var(--c-muted); font-size: var(--fs-sm); }
+.angka-kunci dd { margin: 0; font: 700 var(--fs-xl) / 1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.aksi { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.btn.tepi { background: transparent; color: var(--c-green); }
+.btn.tepi:hover { background: var(--c-green-soft); filter: none; }
+
+.tur { position: fixed; z-index: 6; left: var(--s-4); right: var(--s-4); bottom: var(--s-4); margin-inline: auto; max-width: 34rem; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-card); box-shadow: var(--shadow-stage); padding: var(--s-4); display: grid; gap: var(--s-2); overflow: hidden; }
+.tur .muted { font-size: var(--fs-sm); }
+.tur-bar { position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c-surface-alt); }
+.tur-bar span { display: block; height: 100%; background: var(--c-orange); transform-origin: 0 50%; }
+.tur-aksi { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.tur-aksi button { min-height: 2.75rem; padding: var(--s-1) var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-control); background: var(--c-surface); font-weight: 600; font-size: var(--fs-sm); }
+.tur-aksi button:hover { border-color: var(--c-green); }
+.tur-aksi button:disabled { color: var(--c-muted); cursor: default; border-color: var(--c-line); }
+.tur-aksi [data-tur='maju'] { background: var(--c-green); border-color: var(--c-green); color: var(--c-surface); }
+.tur-aksi [data-tur='selesai'] { margin-left: auto; }

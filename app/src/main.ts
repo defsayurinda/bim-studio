@@ -6,6 +6,7 @@ import { getLang, setLang, t, type Lang } from './i18n';
 import { home, project, work, video, TABS, type Tab } from './pages';
 import type { Viewer } from './viewer';
 import { mountJadwal } from './tab-jadwal';
+import { mulaiTur, segarkanTur } from './tur';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let viewer: Viewer | undefined;
@@ -67,6 +68,12 @@ async function render() {
     if (id === renderId) await mountGambar(gambar, route.rinci ?? '');
     return;
   }
+  const dimensi = app.querySelector<HTMLElement>('[data-dimensi]');
+  if (dimensi) {
+    const { mountDimensi } = await import('./tab-dimensi');
+    if (id === renderId) await mountDimensi(dimensi);
+    return;
+  }
   const koordinasi = app.querySelector<HTMLElement>('[data-koordinasi]');
   if (koordinasi) {
     const { mountKoordinasi } = await import('./tab-koordinasi');
@@ -102,10 +109,12 @@ app.addEventListener('click', (e) => {
     app.querySelector<HTMLElement>('#isi')!.focus();
     return;
   }
+  if (target.closest('[data-mulai-tur]')) return mulaiTur();
   const lang = target.closest<HTMLElement>('[data-lang]')?.dataset.lang as Lang | undefined;
   if (lang) {
     setLang(lang);
     void render();
+    segarkanTur();
     app.querySelector<HTMLElement>(`[data-lang="${lang}"]`)?.focus();
     return;
   }
