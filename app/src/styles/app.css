@@ -133,5 +133,5 @@ main { flex: 1; padding-block: var(--s-6) var(--s-8); }
 .foot a { color: inherit; }
 
 /* tombol suasana di panggung 3D */
-.stage-mood { position: absolute; z-index: 2; right: var(--s-3); top: var(--s-3); min-height: 44px; padding: 0 var(--s-4); border: 1px solid rgb(255 255 255 / 0.55); border-radius: var(--r-control); background: rgb(12 26 51 / 0.72); color: #fff; font-weight: 600; cursor: pointer; }
+.stage-mood { position: absolute; z-index: 2; right: var(--s-3); bottom: var(--s-3); min-height: 44px; padding: 0 var(--s-4); border: 1px solid rgb(255 255 255 / 0.55); border-radius: var(--r-control); background: rgb(12 26 51 / 0.72); color: #fff; font-weight: 600; cursor: pointer; }
 .stage-mood:hover { background: rgb(12 26 51 / 0.9); }

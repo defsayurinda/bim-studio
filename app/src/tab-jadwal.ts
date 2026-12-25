@@ -117,7 +117,9 @@ function rencana4d(d: Data, tugas: TugasJ[], viewer: Viewer, total: number) {
     const list = per.get(tg.kode) ?? [];
     jumlah.set(tg.kode, list.length);
     // urutan pasang: lantai bawah dulu, lalu dari bawah ke atas, lalu menyapu arah x
-    list.sort((a, b) => a.level - b.level || Math.round(a.c[1]) - Math.round(b.c[1]) || a.c[0] - b.c[0]);
+    // pondasi mengikuti arah gali (barat ke timur) supaya tidak muncul di tanah yang belum digali
+    if (tg.kode === 'GAL') list.sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1]);
+    else list.sort((a, b) => a.level - b.level || Math.round(a.c[1]) - Math.round(b.c[1]) || a.c[0] - b.c[0]);
     const dur = tg.durasi_minggu;
     const aktif = Math.min(dur, Math.max(2, dur * 0.25)); // lama elemen tampil oranye
     list.forEach((x, i) => {

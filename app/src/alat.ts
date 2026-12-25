@@ -110,7 +110,7 @@ export function buatLapangan(box: Box3, ground: number, basement: number, r: Ren
   muka.holes.push(new Path().moveTo(x0 - tepi, -(z0 - tepi)).lineTo(x1 + tepi, -(z0 - tepi)).lineTo(x1 + tepi, -(z1 + tepi)).lineTo(x0 - tepi, -(z1 + tepi)));
   const tanahMuka = datar(muka, tanahBahan, ground);
   const tutup = datar(persegi(x0 - tepi, z0 - tepi, x1 + tepi, z1 + tepi), tanahBahan, ground); // sebelum digali dan setelah diurug
-  const dasar = basement - 1.2; // [Asumsi] dasar galian di bawah muka basement (pile cap)
+  const dasar = Math.max(basement, ground - 2.6); // [Asumsi] dasar galian setinggi dasar pile cap umum
   const lantaiGali = datar(persegi(x0 - tepi, z0 - tepi, x1 + tepi, z1 + tepi), tanahBahan, dasar);
   // muka gali: bagian yang belum digali bergeser dari barat ke timur
   const blok = pasang(new Mesh(new BoxGeometry(1, 1, D + 2 * tepi).translate(0.5, 0.5, 0), tanahBahan));
@@ -508,7 +508,7 @@ export function buatLapangan(box: Box3, ground: number, basement: number, r: Ren
 
   const update = (w: number, time: number, lay: boolean) => {
     const mulaiGali = r.GAL?.[0] ?? 0, selesaiGali = r.GAL?.[1] ?? 0;
-    const pgali = progres('GAL', w), gali = Math.min(1, pgali / 0.55); // [Asumsi] tanah habis di 55% durasi GAL, sisanya pile cap dan sloof
+    const pgali = progres('GAL', w), gali = Math.min(1, 0.12 + pgali / 0.68); // [Asumsi] muka gali berjalan di depan pekerjaan pile cap
     const terbuka = w >= mulaiGali && w < selesaiGali;
     tampil(tanahMuka, w < (r.TPK?.[1] ?? 1e9));
     tampil(tutup, !terbuka);

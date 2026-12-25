@@ -1,31 +1,15 @@
-# Serah terima BIM Studio
+# Serah terima P8 (kualitas studio), 25 Des 2026
 
-> **SELESAI (25 Des 2026).** P5 dikerjakan; posisi ada di `PROGRES.md`.
+Folder: `11 BIM Studio`, cabang `fitur/p8-studio` (belum di-push, belum PR). Uji cepat: `cd app; npx vite --port 5199`, lalu halaman
+`uji-studio.html` (mesin 3D saja) atau `#/proyek/jadwal` (4D).
 
-- Waktu: 14 Des 2026, ±05.45 UTC (jatah 5 jam 92%, Defsa pindah akun).
-- Folder: `Portofolio/11 BIM Studio` (repo `defsayurinda/bim-studio`, situs defsayurinda.github.io/bim-studio).
-- `main` = `ae533c2` (P0-P4 tayang: PR #1-#4 merged). Serah terima ini di cabang `fitur/serah-terima-p5`.
-- PR terbuka: tidak ada. Sesi samping: P0-P4 semuanya selesai/idle.
-- Menunggu Defsa: pagu Rp 168 miliar (RAB Rp 286,2 miliar) ditampilkan di tab Biaya atau tidak.
+Selesai: `pipa/bentuk.py` (bentuk detail), `pipa/aset_studio.py` + `tekstur_studio.py` (pohon, langit, tekstur CC0),
+`app/src/studio.ts` (mesin cahaya), `viewer.ts` (perspektif, siang/senja), `alat.ts` (alat berat dan lapangan), kamera otomatis 4D.
 
-## Langkah berikutnya: P5 (Sonnet, medium)
-
-Kerjakan paket **P5** dari `00 RANCANGAN.md`. Baca `PROGRES.md` dulu. Cabang `fitur/p5-gambar-koordinasi` dari `main`
-terbaru, PR lewat REST API (token Git Credential Manager, jangan dicetak), squash merge bila uji lolos, `git pull --ff-only`.
-Kode tab di berkas sendiri (`app/src/tab-gambar.ts`, `app/src/tab-koordinasi.ts`), pola seperti `tab-biaya.ts`.
-
-1. **Gambar**: 89 lembar WebP (`data/gambar.json`, `data/gambar/`) bergaya tab Drawings video referensi: daftar per
-   disiplin di kiri, lembar di kanan (zoom/geser, cari judul), tombol "lihat di model" bila ada tautan ([Asumsi]); RKS bila ada di `data/`.
-2. **Koordinasi**: isu/clash `data/clash.json` (10 kelompok, 300 contoh) dengan filter, klik → kamera ke pin (`viewer.ts`);
-   register dokumen; RFI hanya bila ada di data (jangan dikarang).
-3. ID/EN, token `app/src/styles/tokens.css`, responsif HP.
-4. Uji `npm test` + `npm run build`; tangkapan `docs/img/p5-*`; pindai privasi berkas yang diubah; cek situs tayang; perbarui PROGRES.
-
-Aturan: jangan ubah `pipa/`/`data/`; tanpa subagen bersarang; laporan ≤ 30 baris.
-
-## Prompt lanjut (tempel di akun lain, buka sesi di folder `11 BIM Studio`)
-
-```
-/lanjut
-Kerjakan P5 BIM Studio sesuai SERAH TERIMA.md (Sonnet, medium).
-```
+Belum:
+1. Uji semua tab (model, dimensi, koordinasi, biaya) dengan penampil baru; kinerja; HP; `npm test`; build; ukuran unduhan.
+2. Satu desain dan satu menu untuk semua web: palet navy `#0c1a33` + krem `#fff9ee` + kuning `#f6a821`, judul Archivo, isi Source Sans 3;
+   berkas menu bersama disalin ke tiap repo. Panduan: skill ui-ux-pro-max (MIT, sudah dibaca, aman: hanya pustaka bawaan Python).
+3. `../12 Pusat`: pakai `studio.ts` + aset yang sama (perbarui `skrip/ambil.py`), lengkapi bagian skill, cara memakai AI, cara kerja MCP.
+4. Terapkan menu dan desain ke `situs/` (geosr-lab/portofolio) dan GeoSR (geosr-lab.github.io).
+5. Video konstruksi dari penampil yang sama dan halaman Video. 6. Audit, PR, terbit, rilis v1.0, perbarui PROGRES dan LOG.
