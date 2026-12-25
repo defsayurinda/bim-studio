@@ -87,7 +87,8 @@ export const project = (tab: Tab) => `
   <nav class="tabs" aria-label="${t('tab.label')}">
     ${TABS.map((x) => `<a href="#/proyek/${x}"${x === tab ? ' aria-current="page"' : ''}>${t(`tab.${x}`)}</a>`).join('')}
   </nav>
-  ${tab === 'model' ? modelTab() : tab === 'jadwal' ? jadwalTab() : tab === 'biaya' ? '<div class="biaya" data-biaya></div>' : soon(`soon.${tab}`)}`;
+  ${tab === 'model' ? modelTab() : tab === 'jadwal' ? jadwalTab() : tab === 'biaya' ? '<div class="biaya" data-biaya></div>'
+    : tab === 'gambar' ? '<div class="gambar" data-gambar-tab></div>' : tab === 'koordinasi' ? '<div class="koordinasi" data-koordinasi></div>' : soon(`soon.${tab}`)}`;
 
 export const work = () => `
   <div class="page-head">

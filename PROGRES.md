@@ -1,14 +1,35 @@
 # Progres BIM Studio
 
-**Posisi (14 Des 2026):** P0-P4 selesai. P3: tab Jadwal 4D (`app/src/tab-jadwal.ts`, `alat.ts`, `styles/jadwal.css`,
+Diperbarui: 25 Des 2026. Mode: Delegasi.
+
+## Sekarang
+
+- P0-P5 selesai (P5: tab Gambar dan Koordinasi). Status: draf atas delegasi, belum ditinjau Defsa.
+
+## Langkah berikutnya (persis)
+
+1. P6 Dimensi BIM 1D-10D + Cara saya kerja (`00 RANCANGAN.md`); zona K3 dari `app/src/alat.ts` bisa dipakai 8D.
+2. P7 beranda, tur 2 menit, EN; P8 video Blender; P9 audit + rilis.
+
+## Menunggu Defsa
+
+- Pagu Rp 168 miliar (RAB Rp 286,2 miliar) ditampilkan di tab Biaya atau tidak.
+- Foto profil, isi CV, sertifikat.
+
+## Catatan per paket
+
+**P5 (25 Des 2026):** `tab-gambar.ts` (89 lembar, saring disiplin, cari, zoom/geser/cubit, tautan `#/proyek/gambar/<no>`,
+"Lihat di model" menyorot elemen terkait [Asumsi]); `tab-koordinasi.ts` (KPI, 10 isu dengan kamera ke titik, 300 contoh
+clash, cek aturan, validasi IFC, register dokumen; RFI tidak ada di sumber). `viewer.focus()` baru. Uji: `npm test` 10
+lolos (KPI = ringkasan sumber), build, Playwright 1280 dan 375 px ID/EN tanpa luapan dan tanpa galat konsol (`docs/img/p5-*`).
+
+**P0-P3 (14 Des 2026):** P0-P4 selesai. P3: tab Jadwal 4D (`app/src/tab-jadwal.ts`, `alat.ts`, `styles/jadwal.css`,
 `i18n/jadwal.*.json`): Gantt 21 kegiatan + jaringan CPM (jalur kritis dari xml), penggeser waktu + putar (1×/2×/4×) yang
 membangun model per kegiatan (elemen oranye = berjalan, belum = tersembunyi), alat prosedural per fase (rig tiang bor,
 ekskavator + volume tanah galian, pompa dewatering, truk mixer, tower crane 2 unit, perancah/bekisting, scissor lift),
 site layout + zona K3 (tombol), kurva S rencana dengan garis waktu. Uji: `npm run build`; tangkapan `docs/img/jadwal-*`
 (galian M18, struktur LT3 M32, finishing M80; desktop + HP; layout; CPM); ±60 fps saat putar (Playwright Chromium).
 Status: draf atas delegasi, belum ditinjau Defsa.
-
-**Langkah berikutnya:** P5 Gambar + Koordinasi, P6 Dimensi BIM (zona K3 dari `alat.ts` bisa dipakai 8D).
 
 **Catatan P3:** [Asumsi] tautan 4D paling spesifik menang (Pintu lift → LIF, Lereng → LHN); kolom/dinding inti B1 dan
 pelat LT1 ikut GAL; konteks (mobil, pohon, papan nama) muncul di minggu 98; urutan pasang dalam kegiatan: lantai, tinggi,

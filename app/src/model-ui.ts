@@ -1,16 +1,22 @@
 // Menghubungkan kontrol tab Model dengan penampil 3D dan kartu samping.
-import { loadData, type Data } from './data';
+import { lembarElemen, loadData, type Data } from './data';
+import { tg } from './i18n/gambar';
 import { elemenCard, isuCard } from './panel';
 import { t } from './i18n';
 import type { Axis, Group, Pin, Viewer, ViewName } from './viewer';
 
-export function mountModel(root: HTMLElement, viewer: Viewer) {
+/** lembar = nomor gambar dari tab Gambar; elemennya disorot. */
+export function mountModel(root: HTMLElement, viewer: Viewer, lembar = '') {
   const panel = root.querySelector<HTMLElement>('[data-panel]')!;
   const range = root.querySelector<HTMLInputElement>('[data-cut-pos]')!;
   const press = (el: Element, on: boolean) => el.setAttribute('aria-pressed', String(on));
   let data: Data | undefined;
   let axis: Axis | null = null;
 
+  const lepas = () => {
+    viewer.highlight(null);
+    root.parentElement?.querySelector('.sorot')?.remove();
+  };
   const close = () => {
     panel.hidden = true;
     panel.replaceChildren();
@@ -32,6 +38,16 @@ export function mountModel(root: HTMLElement, viewer: Viewer) {
       // rumus koordinat model.json: gltf = (x - ox, z - oz, -(y - oy))
       return { label: String(i + 1), title: `${isu.kode}: ${isu.uraian}`, point: [x - ox, z - oz, -(y - oy)], level };
     }));
+    const terkait = lembar ? [...d.elemen.values()].filter((e) => lembarElemen(e).includes(lembar)).map((e) => e.id) : [];
+    if (terkait.length) {
+      const pita = document.createElement('p');
+      pita.className = 'sorot';
+      pita.innerHTML = `<span>${tg('disorot', { no: lembar, n: terkait.length })} <span class="badge">${t('asumsi')}</span></span>
+        <button type="button">${tg('lepas')}</button>`;
+      pita.querySelector('button')!.addEventListener('click', lepas);
+      root.before(pita);
+      void viewer.ready.then(() => viewer.highlight(terkait));
+    }
     // daftar semua kelompok, termasuk yang tidak punya titik di model
     root.querySelector<HTMLElement>('[data-issues]')!.replaceChildren(...d.isu.map((isu, i) => {
       const b = document.createElement('button');
@@ -92,6 +108,7 @@ export function mountModel(root: HTMLElement, viewer: Viewer) {
     } else if (d.cut) {
       setAxis(d.cut === 'none' ? null : (d.cut as Axis));
     } else if (d.reset !== undefined) {
+      lepas();
       range.value = '60';
       setAxis(null);
       viewer.reset();

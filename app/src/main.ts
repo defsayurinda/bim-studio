@@ -12,10 +12,10 @@ let viewer: Viewer | undefined;
 let renderId = 0;
 
 function parseRoute() {
-  const [page = '', sub = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  const [page = '', sub = '', rinci = ''] = location.hash.replace(/^#\/?/, '').split('/');
   if (page === 'proyek') {
     const tab: Tab = (TABS as readonly string[]).includes(sub) ? (sub as Tab) : 'model';
-    return { nav: 'proyek', html: () => project(tab) };
+    return { nav: 'proyek', html: () => project(tab), rinci: decodeURIComponent(rinci) };
   }
   if (page === 'cara-kerja') return { nav: page, html: work };
   if (page === 'video') return { nav: page, html: video };
@@ -51,13 +51,27 @@ async function render() {
   document.documentElement.lang = getLang();
   app.innerHTML = shell(route.nav, route.html());
 
-  // tab Biaya mengisi dirinya sendiri dulu (tabel tetap tampil bila WebGL gagal)
-  let pasangBiaya: ((v: Viewer) => void) | undefined;
+  // tab Biaya dan Koordinasi mengisi dirinya sendiri dulu (tabel tetap tampil bila WebGL gagal)
+  let pasang: ((v: Viewer) => void) | undefined;
   const biaya = app.querySelector<HTMLElement>('[data-biaya]');
   if (biaya) {
     const { mountBiaya } = await import('./tab-biaya');
     if (id !== renderId) return;
-    pasangBiaya = await mountBiaya(biaya);
+    pasang = await mountBiaya(biaya);
+    if (id !== renderId) return;
+  }
+
+  const gambar = app.querySelector<HTMLElement>('[data-gambar-tab]');
+  if (gambar) {
+    const { mountGambar } = await import('./tab-gambar');
+    if (id === renderId) await mountGambar(gambar, route.rinci ?? '');
+    return;
+  }
+  const koordinasi = app.querySelector<HTMLElement>('[data-koordinasi]');
+  if (koordinasi) {
+    const { mountKoordinasi } = await import('./tab-koordinasi');
+    if (id !== renderId) return;
+    pasang = await mountKoordinasi(koordinasi);
     if (id !== renderId) return;
   }
 
@@ -67,11 +81,11 @@ async function render() {
     const { createViewer } = await import('./viewer'); // Three.js dimuat hanya bila perlu
     if (id !== renderId) return;
     viewer = createViewer(host, host.dataset.viewer === 'interactive', t('viewer.label'));
-    pasangBiaya?.(viewer);
+    pasang?.(viewer);
     const model = app.querySelector<HTMLElement>('[data-model]');
     if (model) {
       const { mountModel } = await import('./model-ui');
-      if (id === renderId) mountModel(model, viewer);
+      if (id === renderId) mountModel(model, viewer, route.rinci);
     }
     const jadwal = app.querySelector<HTMLElement>('[data-jadwal]');
     if (jadwal) mountJadwal(jadwal, viewer);

@@ -19,7 +19,10 @@ export interface Isu {
   kode: string; uraian: string; kritis: boolean; awal: number; akhir: number; status: string; tindakan: string;
   pemilik: string; titik_contoh: [number, number, number][];
 }
-export interface Lembar { no: string; judul: string; berkas: string; kecil: string }
+export interface Lembar {
+  no: string; judul: string; berkas: string; kecil: string; disiplin: string; skala: string | null; halaman: number;
+  sumber: string; lebar: number; tinggi: number;
+}
 
 export interface Data {
   elemen: Map<string, Elemen>;
