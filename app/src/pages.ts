@@ -27,7 +27,6 @@ const card = (title: string, text: Key, extra = '') =>
 const linkCard = (title: string, text: KunciDimensi, href: string, label: string) =>
   `<article class="card"><h3>${title}</h3><p class="muted">${td(text)}</p><a href="${href}">${label}</a></article>`;
 
-const soon = (key: Key) => `<div class="empty"><span class="badge">${t('soon')}</span><p>${t(key)}</p></div>`;
 
 export const home = () => `
   <section class="hero">
@@ -55,8 +54,6 @@ export const home = () => `
     <div class="cards">
       ${card('GeoFEM 3D', 'home.tool.geofem', `<a href="https://github.com/geosr-lab/geofem3d">${t('home.tool.geofem.link')}</a>`)}
       ${linkCard('GeoSR', 'geosr', 'https://geosr-lab.github.io/', td('bukaGeosr'))}
-      ${linkCard('Adaptasi', 'adaptasi', 'https://github.com/defsayurinda/adaptasi', td('kode', { n: 'Adaptasi' }))}
-      ${card(t('home.tool.plugin.title'), 'home.tool.plugin')}
       ${card(t('home.tool.script.title'), 'home.tool.script')}
     </div>
   </section>
@@ -130,9 +127,14 @@ export const work = () => `
   }).join('')}</ol>
   <section class="block">
     <h2>${td('prinsip')}</h2>
-    <ul class="prinsip">${(['p1', 'p2', 'p3', 'p4'] as const).map((k) => `<li>${td(k)}</li>`).join('')}</ul>
+    <ul class="prinsip">${(['p1', 'p2', 'p3'] as const).map((k) => `<li>${td(k)}</li>`).join('')}</ul>
   </section>`;
 
+const VIDEO = `${import.meta.env.BASE_URL}video/`;
 export const video = () => `
-  <div class="page-head"><h1>${t('nav.video')}</h1></div>
-  ${soon('soon.video')}`;
+  <div class="page-head"><h1>${t('video.title')}</h1><p class="muted">${t('video.lead')}</p></div>
+  <video class="video" controls playsinline preload="none" width="1920" height="1080" poster="${VIDEO}konstruksi.webp" aria-label="${t('video.title')}">
+    <source src="${VIDEO}konstruksi.mp4" type="video/mp4" />
+  </video>
+  <p class="muted">${t('video.note')}</p>
+  <p class="aksi"><a class="btn" href="#/proyek/jadwal">${t('video.open')}</a> <a class="btn tepi" href="${VIDEO}konstruksi.mp4" download>${t('video.save')}</a></p>`;

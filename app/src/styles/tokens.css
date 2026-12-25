@@ -1,17 +1,17 @@
 /* Satu-satunya tempat nilai desain. Berkas lain hanya memakai var(--...). */
 :root {
-  /* warna */
-  --c-bg: #f4f6f3;
+  /* warna: palet keluarga web Defsa (../12 Pusat/keluarga). Nama green/orange = warna utama dan aksen. */
+  --c-bg: #faf6ec;
   --c-surface: #ffffff;
-  --c-surface-alt: #eaefe9;
-  --c-ink: #17261f;
-  --c-muted: #54635b;
-  --c-line: #dbe2da;
-  --c-green: #1f4d3a;
-  --c-green-soft: #dcebe1;
-  --c-orange: #e06d14;
-  --c-orange-ink: #9a4606; /* teks oranye di latar terang (kontras >= 4.5) */
-  --c-orange-soft: #fdeee0;
+  --c-surface-alt: #f1ead9;
+  --c-ink: #16233d;
+  --c-muted: #505b74;
+  --c-line: #dfd5bd;
+  --c-green: #1d4e96;
+  --c-green-soft: #dce7f6;
+  --c-orange: #e08a00;
+  --c-orange-ink: #8a4b00; /* teks oranye di latar terang (kontras >= 4.5) */
+  --c-orange-soft: #fdf0d3;
   --c-ground: #d9d2c3;
   /* jadwal 4D: alat lapangan dan site layout K3 */
   --c-equip: #f2b705;
@@ -38,12 +38,12 @@
   --r-stage: 18px;
 
   /* bayangan */
-  --shadow-card: 0 1px 2px rgb(23 38 31 / 0.05), 0 4px 16px rgb(23 38 31 / 0.05);
-  --shadow-stage: 0 2px 4px rgb(23 38 31 / 0.06), 0 18px 48px rgb(23 38 31 / 0.1);
+  --shadow-card: 0 1px 2px rgb(22 35 61 / 0.05), 0 4px 16px rgb(22 35 61 / 0.05);
+  --shadow-stage: 0 2px 4px rgb(22 35 61 / 0.06), 0 18px 48px rgb(22 35 61 / 0.1);
 
   /* tipografi */
   --font-display: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Source Sans 3 Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
   --fs-sm: 0.9rem;
   --fs-md: 1.0625rem;
   --fs-lg: 1.3rem;

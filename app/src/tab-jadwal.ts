@@ -54,6 +54,7 @@ export const jadwalTab = () => `
         <label class="j-speed">${tj('speed')}
           <select data-speed><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
         </label>
+        <label class="j-check"><input type="checkbox" data-kamera checked /> ${tj('camera')}</label>
       </div>
       <p class="hint muted">${tj('hint')}</p>
     </div>
@@ -107,7 +108,7 @@ function rencana4d(d: Data, tugas: TugasJ[], viewer: Viewer, total: number) {
       // [Asumsi P3] elemen tanpa tautan: struktur basement dan pelat LT1 ikut galian (GAL)
       if (!kode && e.kategori === 'struktur' && (e.lantai === 'B1' || e.kelompok === 'Pelat lantai')) kode = 'GAL';
     }
-    if (!kode) { plan.set(el.id, [total, total]); continue; } // konteks (mobil, pohon, papan nama): saat serah terima
+    if (!kode) { plan.set(el.id, [total - 4, total - 3]); continue; } // konteks (mobil, pohon, papan nama): saat serah terima
     if (!per.has(kode)) per.set(kode, []);
     per.get(kode)!.push({ id: el.id, c: el.center, level: el.level });
   }
@@ -116,7 +117,9 @@ function rencana4d(d: Data, tugas: TugasJ[], viewer: Viewer, total: number) {
     const list = per.get(tg.kode) ?? [];
     jumlah.set(tg.kode, list.length);
     // urutan pasang: lantai bawah dulu, lalu dari bawah ke atas, lalu menyapu arah x
-    list.sort((a, b) => a.level - b.level || Math.round(a.c[1]) - Math.round(b.c[1]) || a.c[0] - b.c[0]);
+    // pondasi mengikuti arah gali (barat ke timur) supaya tidak muncul di tanah yang belum digali
+    if (tg.kode === 'GAL') list.sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1]);
+    else list.sort((a, b) => a.level - b.level || Math.round(a.c[1]) - Math.round(b.c[1]) || a.c[0] - b.c[0]);
     const dur = tg.durasi_minggu;
     const aktif = Math.min(dur, Math.max(2, dur * 0.25)); // lama elemen tampil oranye
     list.forEach((x, i) => {
@@ -136,6 +139,7 @@ export function mountJadwal(root: HTMLElement, viewer: Viewer) {
   const slider = $<HTMLInputElement>('[data-week]');
   const label = $<HTMLOutputElement>('[data-week-label]');
   const play = $<HTMLButtonElement>('[data-play]');
+  const kameraCek = $<HTMLInputElement>('[data-kamera]');
   const svgS = root.querySelector<SVGSVGElement>('[data-scurve]')!;
 
   let tugas: TugasJ[] = [];
@@ -151,10 +155,18 @@ export function mountJadwal(root: HTMLElement, viewer: Viewer) {
   let rows: HTMLElement[] = [];
   const t0 = performance.now();
 
-  const state = (id: string): 0 | 1 | 2 => {
-    const p = plan.get(id);
-    if (!p) return 0;
-    return week < p[0] ? 0 : week < p[1] ? 1 : 2;
+  // kamera otomatis: mengitari gedung pelan-pelan, naik mengikuti lantai yang dikerjakan
+  let otomatis = true;
+  const KAMERA: [number, number, number, number][] = [ // minggu, sudut (derajat), tinggi kamera, jarak
+    [0, 218, 62, 150], [8, 236, 34, 104], [16, 262, 40, 92], [24, 292, 32, 104], [36, 318, 40, 118], [50, 236, 46, 126], [62, 222, 26, 112], [78, 246, 30, 122], [98, 232, 24, 138],
+  ];
+  const gerakkan = () => {
+    const i = Math.max(0, KAMERA.findIndex((k, j) => week >= k[0] && week <= (KAMERA[j + 1]?.[0] ?? Infinity)));
+    const a = KAMERA[i], b = KAMERA[Math.min(i + 1, KAMERA.length - 1)];
+    const u = b[0] > a[0] ? (week - a[0]) / (b[0] - a[0]) : 0, e = u * u * (3 - 2 * u);
+    const [, sudut, tinggi, jarak] = a.map((v, j) => v + (b[j] - v) * e);
+    const s = ((360 - sudut) * Math.PI) / 180, naik = Math.min(11, Math.max(0, (week - 14) * 0.32));
+    viewer.kamera([-10 + Math.cos(s) * jarak, tinggi, -22 + Math.sin(s) * jarak], [-8, naik, -22]);
   };
 
   const setText = (el: HTMLElement, s: string) => { if (el.textContent !== s) el.textContent = s; };
@@ -192,9 +204,10 @@ export function mountJadwal(root: HTMLElement, viewer: Viewer) {
       tx.setAttribute('text-anchor', x > 250 ? 'end' : 'start');
       tx.textContent = `${persen} %`;
     }
-    if (plan.size) viewer.setStates(state);
+    if (plan.size) viewer.minggu(week);
     lap?.update(week, now, layout);
-    viewer.redraw();
+    if (playing && otomatis) gerakkan();
+    viewer.redraw(playing);
   };
 
   const bar = (x: TugasJ) =>
@@ -329,8 +342,11 @@ export function mountJadwal(root: HTMLElement, viewer: Viewer) {
     ({ plan, jumlah } = rencana4d(d, tugas, viewer, total));
     const lt = new Map(d.elevasi.map((e) => [e.level, e.elevasi_m - d.offset[2]]));
     const rentang = Object.fromEntries(tugas.map((x) => [x.kode, [x.mulai_minggu, x.selesai_minggu] as [number, number]]));
-    lap = alat.buatLapangan(viewer.bounds(), lt.get(1) ?? 0, lt.get(-1) ?? -3.8, rentang);
+    lap = alat.buatLapangan(viewer.bounds(), (lt.get(1) ?? 0) - 1, lt.get(-1) ?? -3.8, rentang, viewer.bahan);
     viewer.add(lap.root);
+    viewer.jadwal(plan);
+    viewer.onGerak = () => { otomatis = false; kameraCek.checked = false; };
+    gerakkan();
     showDetail('GAL');
     seek(16); // awal galian
   }).catch((err) => {
@@ -343,6 +359,11 @@ export function mountJadwal(root: HTMLElement, viewer: Viewer) {
     seek(Number(slider.value));
   });
   $<HTMLSelectElement>('[data-speed]').addEventListener('change', (e) => (speed = Number((e.target as HTMLSelectElement).value)));
+  kameraCek.addEventListener('change', () => {
+    otomatis = kameraCek.checked;
+    if (otomatis) gerakkan();
+    render();
+  });
   $<HTMLInputElement>('[data-layout]').addEventListener('change', (e) => {
     layout = (e.target as HTMLInputElement).checked;
     render();

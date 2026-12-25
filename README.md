@@ -13,10 +13,16 @@ jadwal 4D, biaya 5D, gambar DED, dan koordinasi dalam satu aplikasi web. Dua bah
 |---|---|
 | ![Tab Model](docs/img/model-desktop.png) | <img src="docs/img/model-hp.png" alt="Tab Model di HP" width="240"> |
 
-## Status
+## Isi
 
-Tahap P0: kerangka situs. Penampil 3D masih menampilkan bentuk contoh; data studi kasus asli masuk di P1,
-modul di P2–P7, video di P8. Lihat [`00 RANCANGAN.md`](00%20RANCANGAN.md) dan [`PROGRES.md`](PROGRES.md).
+| Tab | Yang bisa dilihat |
+|---|---|
+| Model 3D | 4.283 elemen IFC dengan bahan, cahaya siang dan senja, potongan, dan data tiap elemen |
+| Jadwal 4D | 98 minggu pembangunan: galian, tiang bor, tulangan, cor, fasad, alat berat, sampai serah terima |
+| Biaya 5D, Gambar, Koordinasi, Dimensi BIM | RAB, lembar DED, bentrokan model, dan ringkasan 3D sampai 7D |
+| [Video](https://defsayurinda.github.io/bim-studio/#/video) | Animasi konstruksi 50 detik |
+
+Lingkungan di luar tapak, alat berat, dan detail kendaraan adalah [Asumsi visual]. Langit dan tekstur dari Poly Haven (CC0).
 
 ## Menjalankan
 
@@ -36,6 +42,7 @@ npm run build    # hasil di app/dist
 | `app/` | Situs (Vite, TypeScript, Three.js). Token desain di `src/styles/tokens.css`, teks di `src/i18n/` |
 | `data/` | JSON hasil pipa data |
 | `pipa/` | Skrip Python pipa data |
+| `skrip/` | Perekam video konstruksi |
 | `docs/` | Dokumentasi dan tangkapan layar |
 
 Push ke `main` membangun dan menerbitkan situs lewat GitHub Actions.

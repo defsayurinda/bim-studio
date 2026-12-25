@@ -131,3 +131,10 @@ main { flex: 1; padding-block: var(--s-6) var(--s-8); }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2) var(--s-5); }
 .foot strong { font-size: var(--fs-md); }
 .foot a { color: inherit; }
+
+/* tombol suasana di panggung 3D */
+.stage-mood { position: absolute; z-index: 2; right: var(--s-3); bottom: var(--s-3); min-height: 44px; padding: 0 var(--s-4); border: 1px solid rgb(255 255 255 / 0.55); border-radius: var(--r-control); background: rgb(12 26 51 / 0.72); color: #fff; font-weight: 600; cursor: pointer; }
+.stage-mood:hover { background: rgb(12 26 51 / 0.9); }
+
+/* halaman Video */
+.video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0c1a33; border-radius: var(--radius, 12px); margin: 0 0 1rem; }

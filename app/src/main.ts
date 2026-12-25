@@ -1,5 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource-variable/source-sans-3/index.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { getLang, setLang, t, type Lang } from './i18n';
