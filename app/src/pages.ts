@@ -39,7 +39,7 @@ export const home = () => `
     </div>
     ${stage(false)}
   </section>
-  <dl class="angka-kunci">${([['fElemen', angka(FAKTA.elemen, getLang())], ['fLuas', angka(FAKTA.luas_m2, getLang())], ['fLembar', angka(FAKTA.lembar, getLang())],
+  <dl class="angka-kunci">${([['fElemen', angka(FAKTA.elemen + FAKTA.mep, getLang())], ['fLuas', angka(FAKTA.luas_m2, getLang())], ['fLembar', angka(FAKTA.lembar, getLang())],
     ['fTotal', rupiahPendek(FAKTA.total, getLang())], ['fMinggu', angka(FAKTA.minggu, getLang())]] as [KunciDimensi, string][])
     .map(([k, v]) => `<div><dt>${td(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
   <section class="block">
@@ -155,7 +155,7 @@ export const project = (tab: Tab) => `
 const fakta = () => {
   const n = (x: number) => angka(x, getLang());
   return {
-    elemen: n(FAKTA.elemen), lembar: n(FAKTA.lembar), tiang: n(FAKTA.tiang), minggu: n(FAKTA.minggu), kegiatan: n(FAKTA.kegiatan),
+    elemen: n(FAKTA.elemen), mep: n(FAKTA.mep), lembar: n(FAKTA.lembar), tiang: n(FAKTA.tiang), minggu: n(FAKTA.minggu), kegiatan: n(FAKTA.kegiatan),
     awal: n(FAKTA.clashAwal), akhir: n(FAKTA.clashAkhir), total: rupiahPendek(FAKTA.total, getLang()),
   };
 };

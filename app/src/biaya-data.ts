@@ -5,7 +5,7 @@ export interface ItemRab { kode: string; uraian: string; satuan: string; volume:
 export interface Divisi { kode: string; uraian: string; jumlah: number; item: ItemRab[] }
 export interface Rab {
   catatan: string;
-  rekap: { jumlah: number; ppn: number; total: number; per_m2?: number; luas_kotor_m2?: number };
+  rekap: { jumlah: number; ppn: number; total: number; per_m2?: number; luas_kotor_m2?: number; pagu?: number; pagu_luas_m2?: number; pagu_per_m2?: number; setelah_ve?: number };
   divisi: Divisi[];
 }
 export interface Minggu { minggu: number; mulai: string; bobot: number; kumulatif: number; realisasi: number | null }
@@ -62,6 +62,13 @@ export function elemenBoq(elemen: Iterable<ElemenBiaya>, boq: Boq): Map<string, 
     for (const r of e.rab ?? []) peta.get(`a:${r.slice(r.indexOf('/') + 1)}`)?.push(e.id);
   }
   return peta;
+}
+
+/** Selisih RAB terhadap pagu, dipecah: karena luas lebih besar dan karena harga per m² lebih tinggi. */
+export function uraiPagu({ total, luas_kotor_m2: luas, pagu, pagu_luas_m2: luasP, pagu_per_m2: hargaP }: Rab['rekap']) {
+  if (!pagu || !luas || !luasP || !hargaP) return null;
+  const karenaLuas = (luas - luasP) * hargaP;
+  return { pagu, total, selisih: total - pagu, karenaLuas, karenaHarga: total - pagu - karenaLuas, kali: total / pagu };
 }
 
 /** CSV RAB lengkap; ID memakai ";" dan desimal koma supaya langsung terbaca Excel berlokal Indonesia. */

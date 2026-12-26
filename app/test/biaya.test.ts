@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { cashflow, csvRab, elemenBoq, rupiah, type Boq, type ElemenBiaya, type Minggu, type Rab } from '../src/biaya-data.ts';
+import { cashflow, csvRab, elemenBoq, rupiah, uraiPagu, type Boq, type ElemenBiaya, type Minggu, type Rab } from '../src/biaya-data.ts';
 
 const baca = <T>(nama: string): T => JSON.parse(readFileSync(new URL(`../../data/${nama}`, import.meta.url), 'utf8'));
 const rab = baca<Rab>('rab.json');
@@ -47,4 +47,11 @@ test('setiap baris BOQ tertaut ke elemen model', () => {
     if (b.jumlah_unsur) assert.equal(n, b.jumlah_unsur, b.kode);
     else assert.ok(n > 0, b.kode);
   }
+});
+
+test('selisih pagu terurai habis menjadi luas dan harga', () => {
+  const p = uraiPagu(JSON.parse(readFileSync(new URL('../../data/rab.json', import.meta.url), 'utf8')).rekap)!;
+  assert.ok(Math.abs(p.karenaLuas - 102.592e9) < 1e6); // (19.328 - 12.000) m² x Rp 14 juta
+  assert.ok(Math.abs(p.karenaLuas + p.karenaHarga - p.selisih) < 1);
+  assert.ok(Math.abs(p.selisih - 118.222e9) < 1e6);
 });

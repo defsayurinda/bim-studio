@@ -36,6 +36,16 @@ def cek_kewajaran(r, j):
         sys.exit("Cek kewajaran gagal: JSON tidak ditulis.")
 
 
+def dasar_pagu(r):
+    """Dasar pagu dan total setelah VE dari catatan Tahap 8 (tidak ada di lembar Ringkasan xlsx)."""
+    md = (SUMBER / "08 RAB" / "Ringkasan Tahap 8.md").read_text(encoding="utf-8")
+    luas, harga = re.search(r"Pagu owner Rp 168 miliar = ([\d.]+) m² × Rp (\d+) juta", md).groups()
+    md_ve = (SUMBER / "08 RAB" / "8b RAB SMKK VE.md").read_text(encoding="utf-8")
+    ve = re.search(r"setelah VE Rp ([\d,]+) miliar", md_ve).group(1)
+    r["rekap"].update(pagu_luas_m2=float(luas.replace(".", "")), pagu_per_m2=float(harga) * 1e6, setelah_ve=float(ve.replace(",", ".")) * 1e9)
+    assert r["rekap"]["pagu_luas_m2"] * r["rekap"]["pagu_per_m2"] == r["rekap"]["pagu"]
+
+
 def main(argv):
     t0 = time.time()
     print("Sumber:", SUMBER)
@@ -46,6 +56,7 @@ def main(argv):
     j, ks = jadwal.bangun()
     c = clash.bangun()
     cek_kewajaran(r, j)
+    dasar_pagu(r)
     model.tulis_json(el, meta, daftar)
     mep.bangun(meta)
     tulis("rab.json", r)

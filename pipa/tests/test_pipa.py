@@ -103,3 +103,16 @@ def test_clash():
     c = baca("clash.json")
     assert len(c["kelompok"]) == 10 and len(c["contoh"]) == 300
     assert not any(k["kritis"] and k["akhir"] for k in c["kelompok"])   # 0 clash kritis terbuka (T-111)
+
+
+def test_mep_cocok_dengan_ifc():
+    import ifcopenshell
+    from sumber import IFC_MEP
+    m = json.loads((DATA / "mep.json").read_text(encoding="utf-8"))
+    f = ifcopenshell.open(str(IFC_MEP))
+    assert {u[0] for u in m["unsur"]} == {e.GlobalId for e in f.by_type("IfcDistributionElement")}
+    assert sum(s["unsur"] for s in m["sistem"]) == m["jumlah"]
+    b = (DATA / "mep.glb").read_bytes()
+    n = int.from_bytes(b[12:16], "little")
+    g = json.loads(b[20:20 + n])
+    assert sum(len(x["extras"]["elemen"]) for x in g["nodes"]) == m["jumlah"]

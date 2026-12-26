@@ -36,7 +36,7 @@
   "level.floor": "Lantai {n}",
   "level.roof": "Atap",
   "level.hint": "Klik elemen untuk melihat datanya. Seret untuk memutar, gulir atau cubit untuk memperbesar.",
-  "viewer.note": "Model federasi IFC 7 (arsitektur + struktur + MEP), 4.283 elemen",
+  "viewer.note": "Model federasi IFC 7 (arsitektur + struktur + MEP), 4.283 elemen. Jalur MEP lengkap di tab Model 3D",
   "viewer.dusk": "Suasana senja",
   "viewer.day": "Suasana siang",
   "viewer.label": "Model BIM RS Tepian Batanghari, 6 lantai dengan basement",
