@@ -5,9 +5,9 @@ Mode: Delegasi.
 
 ## Sekarang
 
-- P0-P9 selesai. P9 (26 Des 2026): model MEP penuh, alat penampil BIM, clash MEP + BCF, penjelasan pagu. Status: atas delegasi
-  Defsa ("lengkapi semuanya"), belum ditinjau Defsa di layar.
-- Rilis terakhir: https://github.com/defsayurinda/bim-studio/releases/tag/v1.0.0
+- P0-P9 selesai. P9 (26 Des 2026): model MEP penuh, alat penampil BIM, clash MEP + BCF, penjelasan pagu. Rilis v1.1.0
+  disetujui Defsa 26 Des 2026.
+- Rilis terakhir: https://github.com/defsayurinda/bim-studio/releases/tag/v1.1.0
 
 ## Langkah berikutnya (persis)
 
