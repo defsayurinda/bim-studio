@@ -168,7 +168,11 @@ function permukaan(n: string): { warna: string; kasar?: string; pancar?: string 
   }
   if (n === 'lampu') return { warna: '', pancar: 'totalEmissiveRadiance += vec3(1., .78, .48) * (.15 + uMalam * 9.);' };
   if (n === 'lampu_merah') return { warna: '', pancar: 'totalEmissiveRadiance += vec3(.5, .02, .01) * (.1 + uMalam * .6);' };
-  if (n === 'biru') return { warna: '', pancar: 'totalEmissiveRadiance += vec3(.03, .17, .6) * uMalam * 2.2;' };
+  // hanya muka depan yang terang; sisi tebal huruf dibuat gelap supaya tulisan terbaca dari samping
+  if (n === 'biru') {
+    const muka = 'float muka = max(step(.9, ab.z), step(.9, ab.x) * step(8.0, vDunia.x));';
+    return { warna: `${muka} diffuseColor.rgb *= mix(.22, 1., muka);`, pancar: 'totalEmissiveRadiance += vec3(.10, .30, .85) * uMalam * mix(.05, 2.4, muka);' };
+  }
   if (n === 'putih') return { warna: '', pancar: 'totalEmissiveRadiance += vec3(1.) * uMalam * 2.;' };
   return { warna: '' };
 }
