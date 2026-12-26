@@ -85,3 +85,17 @@
   .takeoff-tabel { max-height: 44rem; overflow-y: auto; }
 }
 @media (max-width: 47.99rem) { .takeoff .stage-note { display: none; } }
+
+/* pagu terhadap RAB */
+.pagu { margin-top: var(--s-4); gap: var(--s-3); }
+.pagu > p { max-width: 46rem; }
+.pagu [data-b='pagu'] { --w: var(--c-green); }
+.pagu [data-b='luas'] { --w: var(--c-orange); }
+.pagu [data-b='harga'] { --w: var(--c-danger); }
+.pagu-bar { display: flex; gap: 2px; height: 1.75rem; border-radius: var(--r-control); overflow: hidden; }
+.pagu-bar span { background: var(--w); }
+.pagu-rinci { margin: 0; display: grid; gap: var(--s-3) var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.pagu-rinci div { border-top: 4px solid var(--w); padding-top: var(--s-2); }
+.pagu-rinci dt { font-weight: 600; font-size: var(--fs-sm); }
+.pagu-rinci dd { margin: 0; font: 700 var(--fs-lg) / 1.3 var(--font-display); }
+.pagu-rinci dd.ket { font: 400 var(--fs-sm) / 1.4 var(--font-body); color: var(--c-muted); }

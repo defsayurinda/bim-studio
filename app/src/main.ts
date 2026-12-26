@@ -4,6 +4,7 @@ import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/bim.css';
 import { getLang, setLang, t, type Lang } from './i18n';
 import { home, project, work, video, TABS, type Tab } from './pages';
 import type { Viewer } from './viewer';

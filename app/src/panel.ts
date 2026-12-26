@@ -1,5 +1,6 @@
 // Isi kartu samping: rincian elemen dan isu koordinasi. Data kosong tampil "—".
 import { getLang, t, type Key } from './i18n';
+import { adaTb, tb } from './i18n/bim';
 import { lembarElemen, tugasElemen, type Data, type Elemen, type Isu, type ItemRab } from './data';
 import { levelName } from './pages';
 
@@ -47,9 +48,9 @@ export function elemenCard(data: Data, e: Elemen) {
   return `
     ${head(e.tipe, e.kelompok, [t(`cat.${e.kategori}` as Key), levelName(e.level)])}
     ${section('el.data', rows([
-      [t('el.volume'), num(e.volume_m3, 'm³')],
-      [t('el.grade'), e.mutu ?? '—'],
-      ...(dimensi.length ? dimensi : [[t('el.dim'), '—'] as [string, string]]),
+      ...(e.sistem ? [[tb('namaUnsur'), e.nama ?? '—'] as [string, string], ...Object.entries(e.data ?? {}).map(([k, v]): [string, string] => [adaTb(`d_${k}`) ? tb(`d_${k}` as 'd_DN_mm') : k, typeof v === 'number' ? num(v) : v])]
+        : [[t('el.volume'), num(e.volume_m3, 'm³')], [t('el.grade'), e.mutu ?? '—']] as [string, string][]),
+      ...(e.sistem ? [] : dimensi.length ? dimensi : [[t('el.dim'), '—'] as [string, string]]),
       [t('el.design'), e.sumber_desain ?? '—'],
     ]))}
     ${section('el.rab', rab && `<ul class="list">${rab}</ul><p class="note">${t('rab.note')}</p>`)}

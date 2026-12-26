@@ -1,4 +1,5 @@
 // Menghubungkan kontrol tab Model dengan penampil 3D dan kartu samping.
+import { mountBim } from './bim-ui';
 import { lembarElemen, loadData, type Data } from './data';
 import { tg } from './i18n/gambar';
 import { elemenCard, isuCard } from './panel';
@@ -26,6 +27,9 @@ export function mountModel(root: HTMLElement, viewer: Viewer, lembar = '') {
     panel.hidden = false;
     panel.scrollTop = 0;
   };
+
+  const bim = mountBim(root, viewer, (e) => { if (data) open(elemenCard(data, e)); });
+  if (lembar.startsWith('v=') && bim.dariAlamat(lembar)) lembar = '';
 
   const ready = loadData().then((d) => {
     data = d;
@@ -96,11 +100,16 @@ export function mountModel(root: HTMLElement, viewer: Viewer, lembar = '') {
     };
     if (d.level) {
       viewer.showLevel(d.level === 'all' ? null : Number(d.level));
+      bim.lantai(d.level === 'all' ? null : Number(d.level));
       root.querySelectorAll('[data-level]').forEach((x) => press(x, x === b));
     } else if (d.group) {
-      viewer.showGroup(d.group as Group, flip());
+      const on = flip();
+      viewer.showGroup(d.group as Group, on);
+      bim.grup(d.group as Group, on);
     } else if (d.site !== undefined) {
-      viewer.showSite(flip());
+      const on = flip();
+      viewer.showSite(on);
+      bim.situs(on);
     } else if (d.pins !== undefined) {
       viewer.showPins(flip());
     } else if (d.view) {
@@ -112,6 +121,7 @@ export function mountModel(root: HTMLElement, viewer: Viewer, lembar = '') {
       range.value = '60';
       setAxis(null);
       viewer.reset();
+      bim.reset();
       close();
       root.querySelectorAll<HTMLElement>('[data-level]').forEach((x) => press(x, x.dataset.level === 'all'));
       root.querySelectorAll('[data-group], [data-site], [data-pins]').forEach((x) => press(x, true));

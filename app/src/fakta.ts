@@ -2,6 +2,7 @@
 // Dicocokkan ke data/*.json oleh test/dimensi.test.ts.
 export const FAKTA = {
   elemen: 4283,
+  mep: 13890,
   lembar: 89,
   tiang: 321,
   minggu: 98,

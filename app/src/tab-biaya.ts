@@ -4,7 +4,7 @@ import rabUrl from '../../data/rab.json?url';
 import boqUrl from '../../data/boq.json?url';
 import kurvaUrl from '../../data/kurva_s.json?url';
 import jadwalUrl from '../../data/jadwal.json?url';
-import { angka, cashflow, csvRab, elemenBoq, rupiah, rupiahPendek, type Boq, type ItemRab, type Minggu, type Periode, type Rab } from './biaya-data';
+import { angka, cashflow, csvRab, uraiPagu, elemenBoq, rupiah, rupiahPendek, type Boq, type ItemRab, type Minggu, type Periode, type Rab } from './biaya-data';
 import { grafik } from './biaya-chart';
 import { loadData, type Data } from './data';
 import { getLang, t } from './i18n';
@@ -60,6 +60,25 @@ export async function mountBiaya(root: HTMLElement): Promise<((v: Viewer) => voi
       <tbody>${baris}</tbody>
     </table></div>`;
 
+  const paguCard = () => {
+    const p = uraiPagu(rekap);
+    if (!p) return '';
+    const juta = (n: number) => num(n / 1e6, 2), bagian = (n: number) => `${((n / p.total) * 100).toFixed(2)}%`;
+    return `<section class="card pagu">
+      <h2>${tb('paguJudul')}</h2>
+      <p>${tb('paguLead', { r: rupiahPendek(p.total, lang), p: rupiahPendek(p.pagu, lang), s: rupiahPendek(p.selisih, lang) })}</p>
+      <div class="pagu-bar" role="img" aria-label="${tb('paguAria', { p: rupiahPendek(p.pagu, lang), l: rupiahPendek(p.karenaLuas, lang), h: rupiahPendek(p.karenaHarga, lang) })}">
+        <span data-b="pagu" style="width:${bagian(p.pagu)}"></span><span data-b="luas" style="width:${bagian(p.karenaLuas)}"></span><span data-b="harga" style="width:${bagian(p.karenaHarga)}"></span>
+      </div>
+      <dl class="pagu-rinci">
+        <div data-b="pagu"><dt>${tb('paguPagu')}</dt><dd>${rupiahPendek(p.pagu, lang)}</dd><dd class="ket">${tb('paguPaguKet', { l: num(rekap.pagu_luas_m2!, 0), h: juta(rekap.pagu_per_m2!) })}</dd></div>
+        <div data-b="luas"><dt>${tb('paguLuas')}</dt><dd>+${rupiahPendek(p.karenaLuas, lang)}</dd><dd class="ket">${tb('paguLuasKet', { a: num(rekap.luas_kotor_m2!, 0), b: num(rekap.pagu_luas_m2!, 0) })}</dd></div>
+        <div data-b="harga"><dt>${tb('paguHarga')}</dt><dd>+${rupiahPendek(p.karenaHarga, lang)}</dd><dd class="ket">${tb('paguHargaKet', { a: juta(rekap.total / rekap.luas_kotor_m2!), b: juta(rekap.pagu_per_m2!) })}</dd></div>
+      </dl>
+      <p class="muted">${tb('paguSolusi', { v: rupiahPendek(rekap.setelah_ve ?? 0, lang) })}</p>
+    </section>`;
+  };
+
   root.innerHTML = `
     <dl class="kpis">
       ${kpi(tb('kpiTotal'), rp(rekap.total), '', 'utama')}
@@ -69,6 +88,7 @@ export async function mountBiaya(root: HTMLElement): Promise<((v: Viewer) => voi
       ${rekap.per_m2 && rekap.luas_kotor_m2 ? kpi(tb('kpiPerM2'), rp(rekap.per_m2), tb('kpiLuas', { n: num(rekap.luas_kotor_m2, 0) })) : ''}
     </dl>
     <p class="muted kecil">${esc(rab.catatan)}</p>
+    ${paguCard()}
 
     <section class="card">
       <h2>${tb('komposisi')}</h2>

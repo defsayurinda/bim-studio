@@ -12,6 +12,8 @@ SUMBER = Path(os.environ.get("RSTB_SUMBER", REPO.parent / "10 Studi Kasus Terpad
 DATA = REPO / "data"
 
 IFC_FED = SUMBER / "model" / "RSTB-FED-T7.ifc"
+IFC_MEP = SUMBER / "model" / "RSTB-MEP-T7.ifc"
+JSON_MEP = SUMBER / "07 DED dan RKS" / "7.9 Model MEP.json"
 XLSX_AHSP = SUMBER / "08 RAB" / "8a Volume dan AHSP.xlsx"
 XLSX_RAB = SUMBER / "08 RAB" / "8b RAB SMKK VE.xlsx"
 XML_JADWAL = SUMBER / "09 Jadwal" / "9 Jadwal.xml"

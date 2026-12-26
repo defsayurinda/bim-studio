@@ -2,6 +2,7 @@ import './styles/dimensi.css';
 import { angka, rupiahPendek } from './biaya-data';
 import { FAKTA } from './fakta';
 import { getLang, t, type Key } from './i18n';
+import { tb, type KunciBim } from './i18n/bim';
 import { td, type KunciDimensi } from './i18n/dimensi';
 import { jadwalTab } from './tab-jadwal';
 
@@ -38,7 +39,7 @@ export const home = () => `
     </div>
     ${stage(false)}
   </section>
-  <dl class="angka-kunci">${([['fElemen', angka(FAKTA.elemen, getLang())], ['fLuas', angka(FAKTA.luas_m2, getLang())], ['fLembar', angka(FAKTA.lembar, getLang())],
+  <dl class="angka-kunci">${([['fElemen', angka(FAKTA.elemen + FAKTA.mep, getLang())], ['fLuas', angka(FAKTA.luas_m2, getLang())], ['fLembar', angka(FAKTA.lembar, getLang())],
     ['fTotal', rupiahPendek(FAKTA.total, getLang())], ['fMinggu', angka(FAKTA.minggu, getLang())]] as [KunciDimensi, string][])
     .map(([k, v]) => `<div><dt>${td(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
   <section class="block">
@@ -73,9 +74,25 @@ const toggle = (attr: string, text: string, pressed?: boolean) =>
 const group = (title: Key, body: string) =>
   `<div class="group" role="group" aria-label="${t(title)}"><h2>${t(title)}</h2>${body}</div>`;
 
+const groupTeks = (judul: string, body: string) => `<div class="group" role="group" aria-label="${judul}"><h2>${judul}</h2>${body}</div>`;
+const IFC = 'https://github.com/defsayurinda/studi-kasus-rs-batanghari-publik/raw/main/model/';
+const WARNA: [string, KunciBim][] = [['asli', 'wAsli'], ['disiplin', 'wDisiplin'], ['lantai', 'wLantai'], ['rab', 'wRab'], ['jadwal', 'wJadwal']];
+const ALAT: [KunciBim, string][] = [ // ikon garis 24 x 24
+  ['ukur', 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2'],
+  ['kotak', 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'],
+  ['jalan', 'M13 4.5a1 1 0 1 0 0-.1M9 21l3-7 3 3v4M12 14l1-6-4 2-1 3M13 8l2 3 3 1'],
+  ['urai', 'M12 3l8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4'],
+  ['tembus', 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6'],
+  ['foto', 'M4 7h4l2-2h4l2 2h4v12H4zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6'],
+  ['penuh', 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'],
+];
+
 const modelTab = () => `
   <div class="model" data-model>
     <div class="tools">
+      <div class="lajur" role="tablist" aria-label="${tb('lajur')}">${(['atur', 'pohon', 'cari', 'ruang', 'simpan'] as const).map((k, i) => `<button type="button" role="tab" data-lajur="${k}" aria-selected="${!i}">${tb(k)}</button>`).join('')}</div>
+      <div class="isi" data-isi="atur">
+      ${groupTeks(tb('mepJudul'), `<div class="mep-sis" data-mep><button type="button" class="mep-muat" data-muat-mep><strong>${tb('mepMuat')}</strong><small>${tb('mepBerat')}</small></button></div>`)}
       ${group('level.title', toggle('data-level="all"', t('level.all'), true) +
         [...LEVELS].reverse().map((n) => toggle(`data-level="${n}"`, levelName(n), false)).join(''))}
       ${group('filter.title', (['struktur', 'arsitektur', 'mep'] as const).map((g) => toggle(`data-group="${g}"`, t(`filter.${g}`), true)).join('') +
@@ -86,8 +103,38 @@ const modelTab = () => `
         (['y', 'x', 'z'] as const).map((a) => toggle(`data-cut="${a}"`, t(`cut.${a}`), false)).join('') +
         `<input type="range" data-cut-pos min="0" max="100" value="60" disabled aria-label="${t('cut.pos')}" />`)}
       ${group('pin.group', toggle('data-pins', t('pin.show'), true) + '<div class="issues" data-issues></div>')}
+      ${groupTeks(tb('warnaJudul'), WARNA.map(([w, k]) => toggle(`data-warna="${w}"`, tb(k), w === 'asli')).join('') + `<ul class="legenda" data-legenda aria-label="${tb('legenda')}"></ul>`)}
+      </div>
+      <div class="isi" data-isi="pohon" hidden>
+        <p class="muted kecil">${tb('pohonNote')}</p>
+        <button type="button" class="kecilkan" data-pulih hidden>${tb('pulih')}</button>
+        <div class="pohon" data-pohon></div>
+      </div>
+      <div class="isi" data-isi="cari" hidden>
+        <input type="search" data-cari placeholder="${tb('cariTeks')}" aria-label="${tb('cariTeks')}" />
+        <div data-hasil-cari></div>
+      </div>
+      <div class="isi" data-isi="ruang" hidden>
+        <p class="muted kecil">${tb('ruangNote')}</p>
+        <input type="search" data-cari-ruang placeholder="${tb('ruangTeks')}" aria-label="${tb('ruangTeks')}" />
+        <div data-hasil-ruang></div>
+      </div>
+      <div class="isi" data-isi="simpan" hidden>
+        <h2>${tb('sudutJudul')}</h2>
+        <div class="baris"><input type="text" data-nama-sudut maxlength="60" placeholder="${tb('sudutNama')}" aria-label="${tb('sudutNama')}" /><button type="button" data-simpan-sudut>${tb('sudutTambah')}</button></div>
+        <ul class="daftar" data-sudut></ul>
+        <button type="button" data-tautan>${tb('sudutTautan')}</button>
+        <p class="muted kecil">${tb('sudutNote')}</p>
+        <h2>${tb('unduhJudul')}</h2>
+        <button type="button" data-csv>${tb('csv')}</button>
+        <a href="${IFC}RSTB-FED-T7.ifc">${tb('ifcFed')}</a>
+        <a href="${IFC}RSTB-MEP-T7.ifc">${tb('ifcMep')}</a>
+        <p class="muted kecil">${tb('ifcNote')}</p>
+      </div>
     </div>
     <div class="view">
+      <div class="bim-bar" role="toolbar" aria-label="${tb('alat')}">${ALAT.map(([k, d]) => `<button type="button" data-alat="${k}"${['foto', 'penuh'].includes(k) ? '' : ' aria-pressed="false"'} title="${tb(k)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${tb(k)}</span></button>`).join('')}</div>
+      <div class="bim-opsi" data-opsi hidden></div>
       ${stage(true)}
       <aside class="panel" data-panel aria-live="polite" aria-label="${t('panel.label')}" hidden></aside>
     </div>
@@ -108,7 +155,7 @@ export const project = (tab: Tab) => `
 const fakta = () => {
   const n = (x: number) => angka(x, getLang());
   return {
-    elemen: n(FAKTA.elemen), lembar: n(FAKTA.lembar), tiang: n(FAKTA.tiang), minggu: n(FAKTA.minggu), kegiatan: n(FAKTA.kegiatan),
+    elemen: n(FAKTA.elemen), mep: n(FAKTA.mep), lembar: n(FAKTA.lembar), tiang: n(FAKTA.tiang), minggu: n(FAKTA.minggu), kegiatan: n(FAKTA.kegiatan),
     awal: n(FAKTA.clashAwal), akhir: n(FAKTA.clashAkhir), total: rupiahPendek(FAKTA.total, getLang()),
   };
 };

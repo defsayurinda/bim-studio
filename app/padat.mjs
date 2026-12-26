@@ -44,4 +44,4 @@ const kepala = Buffer.alloc(20); kepala.write('glTF'); kepala.writeUInt32LE(2, 4
 kepala.writeUInt32LE(t.length, 12); kepala.writeUInt32LE(0x4e4f534a, 16);
 const k2 = Buffer.alloc(8); k2.writeUInt32LE(panjang); k2.writeUInt32LE(0x004e4942, 4);
 writeFileSync(berkas, Buffer.concat([kepala, t, k2, ...potong]));
-console.log(`model.glb ${(b.length / 1e6).toFixed(2)} -> ${((28 + t.length + panjang) / 1e6).toFixed(2)} MB`);
+console.log(`${berkas.split(/[\\/]/).pop()} ${(b.length / 1e6).toFixed(2)} -> ${((28 + t.length + panjang) / 1e6).toFixed(2)} MB`);

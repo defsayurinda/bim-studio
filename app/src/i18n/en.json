@@ -36,7 +36,7 @@
   "level.floor": "Floor {n}",
   "level.roof": "Roof",
   "level.hint": "Click an element to see its data. Drag to rotate, scroll or pinch to zoom.",
-  "viewer.note": "Federated IFC model 7 (architecture + structure + MEP), 4,283 elements",
+  "viewer.note": "Federated IFC model 7 (architecture + structure + MEP), 4,283 elements. Full MEP routes in the 3D model tab",
   "viewer.dusk": "Dusk",
   "viewer.day": "Daylight",
   "viewer.label": "BIM model of RS Tepian Batanghari, 6 storeys with a basement",

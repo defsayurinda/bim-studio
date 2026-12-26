@@ -3,8 +3,10 @@ import './styles/biaya.css'; // .kpis dan .kpi
 import './styles/gambar.css';
 import clashUrl from '../../data/clash.json?url';
 import gambarUrl from '../../data/gambar.json?url';
-import { loadData, type Data } from './data';
+import { bcf, guidDari, unduh, zip, type IsuBcf } from './bim-data';
+import { loadData, loadMep, type Data, type Mep, type PasanganMep } from './data';
 import { getLang, t } from './i18n';
+import { tb } from './i18n/bim';
 import { tg, type KunciGambar } from './i18n/gambar';
 import { keGltf, ringkas, saringContoh, type Clash, type Contoh, type Titik } from './koordinasi-data';
 import { isuCard } from './panel';
@@ -22,9 +24,9 @@ const gerak = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce
 
 export async function mountKoordinasi(root: HTMLElement): Promise<((v: Viewer) => void) | undefined> {
   root.innerHTML = `<p class="muted">${tg('loading')}</p>`;
-  let clash: Clash, data: Data, dokumen: Record<string, Dokumen>;
+  let clash: Clash, data: Data, dokumen: Record<string, Dokumen>, mep: Mep;
   try {
-    [clash, data, { dokumen }] = await Promise.all([get<Clash>(clashUrl), loadData(), get<{ dokumen: Record<string, Dokumen> }>(gambarUrl)]);
+    [clash, data, { dokumen }, mep] = await Promise.all([get<Clash>(clashUrl), loadData(), get<{ dokumen: Record<string, Dokumen> }>(gambarUrl), loadMep()]);
   } catch (err) {
     console.error(err);
     root.innerHTML = `<p class="stage-error">${tg('error')}</p>`;
@@ -74,6 +76,15 @@ export async function mountKoordinasi(root: HTMLElement): Promise<((v: Viewer) =
       ${tabel(['kode', 'unsurA', 'unsurB', 'penetrasi', 'luas', 'letak'], '', 'k-contoh')}
       <button type="button" class="k-lagi" data-lagi></button>
     </section>
+    <section class="card" data-clash-mep>
+      <h2>${tb('cJudul')}</h2>
+      <p class="muted kecil">${tb('cNote', { n: mep.ringkas.clash_mep_mep, total: num(mep.jumlah) })} ${tb('cPilih')}</p>
+      <div class="k-saring"><select data-kel-mep aria-label="${tb('cSemua')}"><option value="">${tb('cSemua')}</option>${mep.clash.map((k) => `<option value="${esc(k.kode)}">${esc(k.kode)} · ${k.sistem.join(' × ')} (${k.pasangan.length})</option>`).join('')}<option value="STR">${tb('cStr')} (${mep.clash_str.length})</option></select></div>
+      <div class="scroll"><table class="tabel k-tabel k-mep"><thead><tr><th scope="col">${tg('kode')}</th><th scope="col">${tb('cPasangan')}</th><th scope="col">${tb('cUraian')}</th><th scope="col">${tb('cTumpang')}</th><th scope="col">${tg('letak')}</th></tr></thead><tbody></tbody></table></div>
+      <button type="button" class="k-lagi" data-lagi-mep></button>
+      <p class="muted kecil">${tb('cTembus', { d: num(mep.ringkas.tembus_dinding), p: num(mep.ringkas.tembus_pelat_luar_shaft) })}</p>
+      <p><button type="button" class="k-lagi" data-bcf>${tb('bcf')}</button> <span class="muted kecil">${tb('bcfNote')}</span></p>
+    </section>
     <section class="card">
       <h2>${tg('aturan')}</h2>
       ${tabel(['kode', 'cek', 'nilai', 'batas', 'hasilCek', 'keterangan'], clash.cek_aturan.map((a) => `
@@ -120,6 +131,41 @@ export async function mountKoordinasi(root: HTMLElement): Promise<((v: Viewer) =
     lagi.textContent = tg('lagi', { n: Math.min(HALAMAN, sisa) });
   };
 
+  // --- clash model MEP 7.9 ---
+  const semuaMep: { kode: string; uraian: string; p: PasanganMep }[] = [
+    ...mep.clash.flatMap((k) => k.pasangan.map((p) => ({ kode: k.kode, uraian: k.uraian, p }))), ...mep.clash_str.map((p) => ({ kode: 'STR', uraian: tb('cStr'), p }))];
+  let batasMep = 12;
+  const isiMep = () => {
+    const kode = el<HTMLSelectElement>('[data-kel-mep]').value, l = semuaMep.filter((x) => !kode || x.kode === kode);
+    el('.k-mep tbody').innerHTML = l.slice(0, batasMep).map((x) => `<tr><th scope="row"><button type="button" data-contoh data-mep-ke="${semuaMep.indexOf(x)}" aria-pressed="false">${esc(x.kode)}</button></th>
+      <td>${esc(x.p[2])} × ${esc(x.p[3])}</td><td>${esc(x.uraian)}</td><td class="angka">${num(x.p[4], 0)}</td><td class="angka">${esc(x.p[6])}: ${x.p[5].map((n) => num(n, 1)).join('; ')}</td></tr>`).join('');
+    const sisa = l.length - batasMep, lagi = el('[data-lagi-mep]');
+    lagi.hidden = sisa <= 0;
+    lagi.textContent = tg('lagi', { n: Math.min(HALAMAN, sisa) });
+  };
+  const bukaMep = async (i: number, b: Element) => {
+    if (!viewer) return;
+    const { kode, p } = semuaMep[i];
+    tutup();
+    tandai('[data-contoh]', b);
+    el('.k-view').scrollIntoView({ block: 'center', behavior: gerak() });
+    const catatan = root.querySelector('.stage-note');
+    if (catatan) catatan.textContent = tb('mepProses');
+    try { await viewer.muatMep(); } catch { if (catatan) catatan.textContent = tb('mepGagal'); return; }
+    if (catatan) catatan.textContent = `${kode}: ${p[2]} × ${p[3]}, ${num(p[4], 0)} mm`;
+    viewer.tembus(true);
+    const titik = pin('•', `${kode}: ${p[2]} × ${p[3]}`, p[5]);
+    viewer.setPins([...pinIsu.map(() => null), titik]);
+    viewer.pilih(p[0]);
+    viewer.focus(titik.point, 16);
+  };
+  const unduhBcf = () => {
+    const isu: IsuBcf[] = [
+      ...clash.kelompok.map((k) => ({ guid: guidDari(k.kode), judul: `${k.kode} ${k.uraian}`, uraian: k.tindakan, status: k.status === 'diperbaiki' || k.status === 'diterima' ? 'Closed' : 'Open', prioritas: k.kritis ? 'Critical' : 'Normal', petugas: k.pemilik, titik: k.titik_contoh[0], komponen: [] })),
+      ...semuaMep.map((x) => ({ guid: guidDari(`${x.p[0]}|${x.p[1]}`), judul: `${x.kode} ${x.p[2]} x ${x.p[3]}`, uraian: `${x.uraian}, ${x.p[4]} mm, ${x.p[6]}`, status: 'Open', prioritas: 'Normal', petugas: 'MEP', titik: x.p[5], komponen: [x.p[0], x.p[1]] }))];
+    unduh('bim-studio-isu.bcfzip', zip(bcf(isu, `${new Date().toISOString().slice(0, 19)}Z`)), 'application/zip');
+  };
+
   const tutup = () => {
     panel.hidden = true;
     panel.replaceChildren();
@@ -151,6 +197,9 @@ export async function mountKoordinasi(root: HTMLElement): Promise<((v: Viewer) =
     const d = b.dataset;
     if (d.pin && Number(d.pin) < clash.kelompok.length) bukaIsu(Number(d.pin));
     else if (d.close !== undefined) tutup();
+    else if (d.mepKe) void bukaMep(Number(d.mepKe), b);
+    else if (d.lagiMep !== undefined) { batasMep += HALAMAN; isiMep(); }
+    else if (d.bcf !== undefined) unduhBcf();
     else if (d.lagi !== undefined) { batas += HALAMAN; isiContoh(); }
     else if (d.contoh) {
       terpilih = clash.contoh[Number(d.contoh)];
@@ -167,7 +216,9 @@ export async function mountKoordinasi(root: HTMLElement): Promise<((v: Viewer) =
       });
     }
   });
+  el('[data-kel-mep]').addEventListener('change', () => { batasMep = 12; isiMep(); });
   isiContoh();
+  isiMep();
 
   return (v) => {
     viewer = v;

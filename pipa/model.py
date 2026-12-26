@@ -185,12 +185,27 @@ def _pad(b, isi=b"\x00"):
     return b + isi * ((4 - len(b) % 4) % 4)
 
 
-def tulis_glb(path, grup, meta):
+def geometri_ruang(ifc):
+    """Bentuk IfcSpace (koordinat dunia, m), untuk daftar ruang."""
+    s = ifcopenshell.geom.settings()
+    s.set("use-world-coords", True)
+    it = ifcopenshell.geom.iterator(s, ifc, multiprocessing.cpu_count() // 2 or 1, include=["IfcSpace"])
+    hasil = {}
+    if it.initialize():
+        while True:
+            sh = it.get()
+            hasil[sh.guid] = (np.asarray(sh.geometry.verts, dtype=np.float64).reshape(-1, 3), None)
+            if not it.next():
+                break
+    return hasil
+
+
+def tulis_glb(path, grup, meta, bahan=BAHAN):
     """grup: list dict {nama, lantai, kategori, bahan, pos(Nx3), nor(Nx3), idx(Mx3), elemen}."""
     buf, views, acc, meshes, nodes = bytearray(), [], [], [], []
     mats = [{"name": k, "pbrMetallicRoughness": {"baseColorFactor": [*_lin(c), 1.0], "metallicFactor": m, "roughnessFactor": r}}
-            for k, (c, r, m) in BAHAN.items()]
-    mat_i = {k: i for i, k in enumerate(BAHAN)}
+            for k, (c, r, m) in bahan.items()]
+    mat_i = {k: i for i, k in enumerate(bahan)}
 
     def tampung(isi, target, stride=None):
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(isi), "target": target, **({"byteStride": stride} if stride else {})})

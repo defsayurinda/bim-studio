@@ -5,7 +5,7 @@ import id from './i18n/jadwal.id.json';
 import en from './i18n/jadwal.en.json';
 import kurvaUrl from '../../data/kurva_s.json?url';
 import { getLang, t } from './i18n';
-import { loadData, type Data, type Tugas } from './data';
+import { loadData, loadMep, type Data, type Tugas } from './data';
 import type { Viewer } from './viewer';
 import type { Lapangan } from './alat';
 
@@ -329,6 +329,8 @@ export function mountJadwal(root: HTMLElement, viewer: Viewer) {
     fetch(kurvaUrl).then((r) => r.json() as Promise<{ minggu: Minggu[] }>),
     import('./alat'),
     viewer.ready,
+    // MEP lengkap ikut dipasang; di HP dilewati supaya tetap ringan
+    matchMedia('(pointer: fine)').matches ? Promise.all([viewer.muatMep(), loadMep()]).catch((e) => console.error(e)) : undefined,
   ]).then(([d, k, alat]) => {
     if (!root.isConnected) return;
     tugas = d.tugas as TugasJ[];

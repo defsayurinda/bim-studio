@@ -17,12 +17,15 @@ jadwal 4D, biaya 5D, gambar DED, dan koordinasi dalam satu aplikasi web. Dua bah
 
 | Tab | Yang bisa dilihat |
 |---|---|
-| Model 3D | 4.283 elemen IFC dengan bahan, cahaya siang dan senja, potongan, dan data tiap elemen |
+| Model 3D | 4.283 elemen IFC (arsitektur, struktur, alat) dan 13.890 unsur MEP dalam 13 sistem. Alatnya: pohon model, cari, ruang, ukur, kotak potong, jalan di dalam gedung, urai lantai, tembus pandang, warna menurut data, simpan sudut pandang, unduh CSV dan IFC |
 | Jadwal 4D | 98 minggu pembangunan: galian, tiang bor, tulangan, cor, fasad, alat berat, sampai serah terima |
-| Biaya 5D, Gambar, Koordinasi, Dimensi BIM | RAB, lembar DED, bentrokan model, dan ringkasan 3D sampai 7D |
+| Biaya 5D | RAB tertaut ke model, kurva S, dan penjelasan selisih terhadap pagu |
+| Gambar | 89 lembar DED, tiap lembar bisa dibuka di model |
+| Koordinasi | Isu dan bentrokan model gabungan serta MEP, kamera langsung ke titiknya, unduh BCF 2.1 |
+| Dimensi BIM | Ringkasan 3D sampai 7D dari data yang ada |
 | [Video](https://defsayurinda.github.io/bim-studio/#/video) | Animasi konstruksi 50 detik |
 
-Lingkungan di luar tapak, alat berat, dan detail kendaraan adalah [Asumsi visual]. Langit dan tekstur dari Poly Haven (CC0).
+Model MEP adalah usulan desain dari studi kasus dan belum diperiksa konsultan MEP. Lingkungan di luar tapak, alat berat, dan detail kendaraan adalah [Asumsi visual]. Langit dan tekstur dari Poly Haven (CC0).
 
 ## Menjalankan
 

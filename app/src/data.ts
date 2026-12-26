@@ -4,12 +4,25 @@ import rabUrl from '../../data/rab.json?url';
 import jadwalUrl from '../../data/jadwal.json?url';
 import clashUrl from '../../data/clash.json?url';
 import gambarUrl from '../../data/gambar.json?url';
+import mepUrl from '../../data/mep.json?url';
+import ruangUrl from '../../data/ruang.json?url';
 import modelUrl from '../../data/model.json?url';
 
 export interface Elemen {
   id: string; kelas: string; tipe: string; kategori: string; kelompok: string; lantai: string; level: number;
   dimensi?: Record<string, number>; volume_m3?: number; mutu?: string; sumber_desain?: string; rab?: string[];
+  kotak_m?: number[];
+  /** Hanya unsur MEP 7.9: kode sistem, nama unsur, dan data (debit, kecepatan, DN, ruang). */
+  sistem?: string; nama?: string; data?: Record<string, string | number>;
 }
+export interface Sistem { kode: string; nama: string; en: string; warna: string; rab: string; unsur: number; panjang_m: number }
+/** [unsur a, unsur b, nama a, nama b, tumpang mm, titik IFC, lantai] */
+export type PasanganMep = [string, string, string, string, number, [number, number, number], string];
+export interface Mep {
+  status: string; jumlah: number; sistem: Sistem[]; clash: { kode: string; sistem: [string, string]; uraian: string; pasangan: PasanganMep[] }[]; clash_str: PasanganMep[];
+  ringkas: { beban_dingin_kW: number; kapasitas_chiller_kW: number; kecepatan_maks_m_s: Record<string, number>; tembus_dinding: number; tembus_pelat_luar_shaft: number; clash_mep_mep: number };
+}
+export interface Ruang { id: string; no: string; nama: string; level: number; luas_m2: number | null; kotak_m: number[] }
 export interface ItemRab { kode: string; uraian: string; satuan: string; volume: number; harga_satuan: number; jumlah: number }
 export interface Tugas {
   kode: string; nama: string; mulai: string; selesai: string;
@@ -65,6 +78,28 @@ export function loadData(): Promise<Data> {
   return cache;
 }
 
+let cacheMep: Promise<Mep> | undefined;
+const LANTAI: Record<number, string> = { [-1]: 'B1', 1: 'LT1', 2: 'LT2', 3: 'LT3', 4: 'LT4', 5: 'LT5', 6: 'LT6', 7: 'ATAP' };
+
+/** Data model MEP 7.9 (dimuat saat diminta); unsurnya ikut masuk ke Data.elemen. */
+export function loadMep(): Promise<Mep> {
+  type Mentah = Mep & { tipe: string[]; kelas: string[]; unsur: [string, string, number, number, number, number, Record<string, string | number>][] };
+  cacheMep ??= Promise.all([get<Mentah>(mepUrl), loadData()]).then(([m, d]) => {
+    for (const [id, nama, tipe, kelas, s, level, data] of m.unsur) {
+      const k = m.kelas[kelas];
+      d.elemen.set(id, {
+        id, nama, kelas: k, tipe: m.tipe[tipe], kategori: 'mep', kelompok: /Segment|Fitting/.test(k) ? 'Jalur MEP' : 'Terminal dan alat MEP', lantai: LANTAI[level], level,
+        rab: [m.sistem[s].rab], sistem: m.sistem[s].kode, data, dimensi: data.Panjang_m ? { length_m: Number(data.Panjang_m) } : undefined, sumber_desain: '7.9 Model MEP, usulan desain',
+      });
+    }
+    return m;
+  }).catch((err) => { cacheMep = undefined; throw err; });
+  return cacheMep;
+}
+
+let cacheRuang: Promise<Ruang[]> | undefined;
+export const loadRuang = () => (cacheRuang ??= get<{ ruang: Ruang[] }>(ruangUrl).then((r) => r.ruang));
+
 /** Tugas jadwal yang filter 4D-nya cocok dengan elemen. */
 export const tugasElemen = (tugas: Tugas[], e: Elemen) =>
   tugas.filter((t) => t.tautan_4d.some((f) =>
@@ -78,6 +113,9 @@ const DENAH_ARS: Record<string, string[]> = {
   LT1: ['GA-04', 'GA-05'], LT2: ['GA-06', 'GA-07'], LT3: ['GA-08', 'GA-09'],
   LT4: ['GA-10'], LT5: ['GA-10'], LT6: ['GA-10'], ATAP: ['GA-11'],
 };
+
+// [Asumsi] lembar MEP dasar 7.6 yang paling dekat dengan tiap sistem
+const LEMBAR_MEP: Record<string, string[]> = { HE: ['GM-04'], SA: ['GM-02', 'GM-03', 'GM-06'], EA: ['GM-02', 'GM-03', 'GM-06'] };
 
 export function lembarElemen(e: Elemen): string[] {
   const str = DENAH_STR[e.lantai] ? [DENAH_STR[e.lantai]] : [];
@@ -100,6 +138,7 @@ export function lembarElemen(e: Elemen): string[] {
     default:
       if (e.kategori === 'fasad') return ['GA-13', 'GA-14', 'GA-16'];
       if (e.kategori === 'arsitektur') return ars;
+      if (e.sistem) return LEMBAR_MEP[e.sistem] ?? ['GM-02'];
       if (e.kategori === 'mep') return ['GM-03', 'GM-06'];
       if (e.kategori === 'tapak') return ['GA-02'];
       return [];

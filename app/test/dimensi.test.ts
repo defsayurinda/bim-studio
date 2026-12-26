@@ -15,7 +15,7 @@ const d = hitungDimensi({
 test('angka beranda dan cara kerja sama dengan data', () => {
   const c = ringkas(baca<Clash>('clash.json'));
   assert.deepEqual({ ...FAKTA }, {
-    elemen: d.elemen, lembar: d.lembar, tiang: d.berulang.find((b) => b.nama === 'Tiang bor Ø800')!.n, minggu: d.minggu,
+    elemen: d.elemen, mep: baca<{ jumlah: number }>('mep.json').jumlah, lembar: d.lembar, tiang: d.berulang.find((b) => b.nama === 'Tiang bor Ø800')!.n, minggu: d.minggu,
     kegiatan: d.kegiatan, luas_m2: rab.rekap.luas_kotor_m2, total: d.total, clashAwal: c.awal, clashAkhir: c.akhir,
   });
 });

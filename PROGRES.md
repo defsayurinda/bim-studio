@@ -1,23 +1,32 @@
 # Progres BIM Studio
 
-Diperbarui: 25 Des 2026. Mode: Delegasi.
+Terakhir dikerjakan: 2026-12-26
+Mode: Delegasi.
 
 ## Sekarang
 
-- P0-P8 selesai. P8 (25 Des 2026): bentuk elemen baru, mesin 3D `studio.ts`, animasi 4D, alat berat, video konstruksi, menu dan
-  palet bersama semua web. Status: disetujui Defsa untuk rilis v1.0 (25 Des 2026).
-- Rilis: https://github.com/defsayurinda/bim-studio/releases/tag/v1.0.0
+- P0-P9 selesai. P9 (26 Des 2026): model MEP penuh, alat penampil BIM, clash MEP + BCF, penjelasan pagu. Status: atas delegasi
+  Defsa ("lengkapi semuanya"), belum ditinjau Defsa di layar.
+- Rilis terakhir: https://github.com/defsayurinda/bim-studio/releases/tag/v1.0.0
 
 ## Langkah berikutnya (persis)
 
-1. Tidak ada paket terbuka. Bila data studi kasus berubah: jalankan `pipa/`, lalu `python skrip/ambil.py` di `../12 Pusat`.
+1. Tidak ada paket terbuka. Bila data studi kasus berubah: `../10 Studi Kasus Terpadu/.venv/Scripts/python.exe pipa/bangun.py`,
+   lalu `python skrip/ambil.py` di `../12 Pusat`.
 
 ## Menunggu Defsa
 
-- Pagu Rp 168 miliar (RAB Rp 286,2 miliar) ditampilkan di tab Biaya atau tidak.
 - Foto profil dan sertifikat (CV menaut ke situs portofolio).
 
+## Tenggat
+
 ## Catatan per paket
+
+**P9 (26 Des 2026):** `pipa/mep.py` (IFC MEP 7.9 -> `mep.glb` 4,5 MB, `mep.json`, `ruang.json`), dimuat hanya bila diminta. Alat di tab
+Model (`bim-ui.ts`, `bim-data.ts`, `viewer.ts`): pohon, cari, ruang, ukur, kotak potong, jalan, urai lantai, tembus pandang, warna menurut
+data, sudut pandang tersimpan dan tautan, CSV, IFC. Koordinasi: 62 clash MEP-MEP + 3 MEP-STR, BCF 2.1. Biaya: pagu Rp 168 M, selisih
+Rp 118,2 M = Rp 102,6 M karena luas + Rp 15,6 M karena harga (dihitung dari data, diuji). Jadwal 4D memuat MEP di layar non-sentuh.
+Berkas BCF belum dicoba di Revit/Solibri. Uji: pipa 8, `npm test` 19, build, Playwright 1280 dan 375 px.
 
 **P8 (25 Des 2026):** rincian di `01 RENCANA P8 STUDIO.md`. `pipa/bentuk.py` (kaca, kusen, pintu, mobil, pagar), `app/padat.mjs`
 (model 10,6 -> 3,9 MB, urutan segitiga dicek sama), `app/src/studio.ts` + `alat.ts` (disalin ke `../12 Pusat` lewat `ambil.py` di sana),
@@ -49,8 +58,7 @@ lalu sumbu x. Letak alat, jalur truk, dan zona K3 hanya visualisasi. MEP1, UJI, 
 **P4 (tab Biaya 5D):** KPI, komposisi 7 divisi, kurva S rencana + cashflow bulanan/mingguan, RAB bertingkat
 (cari, urut, lipat, CSV), BOQ tertaut model dua arah (`viewer.highlight`). Uji: `npm test` (total Rp 286.222.282.143,
 rekap, cashflow, CSV, tautan BOQ), `npm run build`, desktop + HP (`docs/img/p4-*`). Draf atas delegasi.
-Bulan cashflow dari tanggal mulai minggu [Asumsi]. `rab.json` juga memuat pagu Rp 168 miliar (RAB lebih
-Rp 118,2 miliar); belum ditampilkan, menunggu keputusan Defsa.
+Bulan cashflow dari tanggal mulai minggu [Asumsi]. 
 
 **Catatan P2:** tautan jadwal dan lembar gambar berlabel [Asumsi] (gambar dipilih dari judul lembar,
 `lembarElemen`). Isu K-04b tidak punya titik di sumber, jadi 9 pin di model dan 10 di daftar; beberapa pin

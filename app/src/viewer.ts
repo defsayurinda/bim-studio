@@ -1,6 +1,6 @@
 import {
-  Box3, BufferGeometry, DoubleSide, EdgesGeometry, LineBasicMaterial, LineSegments, Material, MathUtils, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3, WebGLRenderer,
+  Box3, Box3Helper, BufferAttribute, BufferGeometry, Color, DoubleSide, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, Material, MathUtils, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, PointLight, Raycaster, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { asetStudio } from './aset';
@@ -48,7 +48,34 @@ export interface Viewer {
   /** Tambah objek bantu (alat, site layout); geometri dan materialnya dibuang bersama penampil. */
   add(obj: Object3D): void;
   redraw(cepat?: boolean): void;
+  // --- alat BIM (tab Model dan Koordinasi) ---
+  /** Muat model MEP 7.9 (sekali); selesai saat sudah tampil. */
+  muatMep(): Promise<void>;
+  showSystem(kode: string, on: boolean): void;
+  /** Sembunyikan elemen satu per satu: false = tidak tampil. null = semua tampil. */
+  saring(tampil: ((id: string) => boolean) | null): void;
+  /** Warna per elemen (#rrggbb); null = bahan asli. */
+  warnai(warna: ((id: string) => string) | null): void;
+  /** Selain MEP dibuat tembus pandang. */
+  tembus(on: boolean): void;
+  /** Kotak potong, pecahan 0..1 dari kotak bangunan [min, maks] per sumbu glTF. */
+  setBox(b: Record<Axis, [number, number]> | null): void;
+  /** Jarak urai antar-lantai (m). */
+  urai(jarak: number): void;
+  /** Mode ukur: klik dua titik; hasil terakhir dilaporkan (m). */
+  ukur(on: boolean, hasil?: (u: Ukuran | null) => void): void;
+  jalan(o: Jalan | null): void;
+  /** Tekan (true) atau lepas arah jalan, untuk tombol layar sentuh. */
+  langkah(arah: 'maju' | 'mundur' | 'kiri' | 'kanan', on: boolean): void;
+  foto(): Promise<Blob>;
+  /** Pilih elemen menurut GlobalId dan arahkan kamera; false bila tidak ada di model yang dimuat. */
+  pilih(id: string, geserKiriPx?: number): boolean;
+  posisi(): { pos: [number, number, number]; target: [number, number, number] };
+  /** Kotak transparan penanda ruang (koordinat glTF); null = hapus. */
+  tandaRuang(b: Box3 | null): void;
 }
+export interface Ukuran { jarak: number; datar: number; tegak: number }
+export interface Jalan { mulai: [number, number, number]; arah?: number; halang?: (x: number, z: number, y: number) => boolean; gerak?: (x: number, y: number, z: number) => void }
 
 export interface Elemen3D { id: string; level: number; kategori: string; center: [number, number, number] }
 
@@ -80,7 +107,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   pinLayer.className = 'pins';
   host.append(pinLayer);
 
-  const planes: Plane[] = []; // bidang potong, dipakai bersama semua material model
+  const planes: Plane[] = []; const TINGGI_MATA = 1.6; // bidang potong, dipakai bersama semua material model
   const studio = buatStudio(renderer, asetStudio, hemat ? 'hemat' : 'tinggi', planes);
   const { scene, meshes } = studio;
 
@@ -91,6 +118,9 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   }));
   const samar = keep(new MeshBasicMaterial({ color: '#7d93a8', transparent: true, opacity: 0.045, depthWrite: false, side: DoubleSide, clippingPlanes: planes }));
+  const berwarna = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide, clippingPlanes: planes }));
+  const kacaSamar = keep(new MeshBasicMaterial({ color: '#5f7994', transparent: true, opacity: 0.07, depthWrite: false, side: DoubleSide, clippingPlanes: planes }));
+  const garisUkur = keep(new LineBasicMaterial({ color: color('--c-danger'), depthTest: false }));
   // garis pilihan tembus pandang supaya elemen di dalam gedung tetap kelihatan letaknya
   const pilihGaris = keep(new LineBasicMaterial({ color: color('--c-orange-ink'), depthTest: false, clippingPlanes: planes }));
 
@@ -112,6 +142,28 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   let cut: { axis: Axis; ratio: number } | null = null;
   const off = new Set<string>(); // kategori glb yang disembunyikan
   const box = new Box3();
+  let kotak: Record<Axis, [number, number]> | null = null;
+  let jarakUrai = 0, xray = false, saringan: ((id: string) => boolean) | null = null, warna: ((id: string) => string) | null = null;
+  const sistemMati = new Set<string>();
+  const garisKotak = new Box3Helper(new Box3(), new Color(color('--c-orange')));
+  garisKotak.visible = false;
+  scene.add(garisKotak);
+  const ruangKotak = new Box3Helper(new Box3(), new Color(color('--c-safe')));
+  ruangKotak.visible = false;
+  Object.assign(ruangKotak.material as Material, { depthTest: false, transparent: true });
+  ruangKotak.renderOrder = 2;
+  scene.add(ruangKotak);
+  keep(garisKotak.geometry); keep(garisKotak.material as Material); keep(ruangKotak.geometry); keep(ruangKotak.material as Material);
+  // penerangan ruang dalam, hanya menyala saat mode jalan
+  const lampuDalam = [new HemisphereLight('#ffffff', '#cbbfa8', 2.4), new PointLight('#fff1da', 26, 16, 1.6)];
+  for (const l of lampuDalam) { l.visible = false; scene.add(l); }
+  const naik = (lv: number) => jarakUrai * (lv < 0 ? 0 : lv);
+  /** Segitiga asli (sebelum disaring). */
+  const segitiga = (m: Mesh): ArrayLike<number> => (m.userData.asli as ArrayLike<number>) ?? m.geometry.index!.array;
+  let ukuran: { a: Vector3; b: Vector3 | null; garis: LineSegments | null; el: HTMLElement }[] = [];
+  let modeUkur: ((u: Ukuran | null) => void) | null = null;
+  let jalan: (Jalan & { yaw: number; pitch: number; y: number; id: number; lalu: number }) | null = null;
+  const tekan = new Set<string>();
   let selected: { mesh: Mesh; solid: Mesh; lines: LineSegments } | null = null;
   let pins: { pin: Pin; el: HTMLButtonElement; pos: Vector3 }[] = [];
   let siapGambar = false;
@@ -122,11 +174,30 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   const gambar = (cepat: boolean) => {
     if (!siapGambar || disposed) return;
     studio.render(camera, cepat);
+    letakUkur();
     const { clientWidth: w, clientHeight: h } = host;
+    const terpakai: [number, number][] = [];
     for (const { pin, el, pos } of pins) {
-      projected.copy(pos).project(camera);
-      el.hidden = !pinsOn || projected.z > 1 || (level !== null && pin.level !== level) || clipped(pos);
-      el.style.transform = `translate(${((projected.x + 1) / 2) * w}px, ${((1 - projected.y) / 2) * h}px)`;
+      projected.copy(pos);
+      if (jarakUrai) projected.y += naik(pin.level);
+      projected.project(camera);
+      el.hidden = !pinsOn || !!jalan || projected.z > 1 || (level !== null && pin.level !== level) || clipped(pos);
+      if (el.hidden) continue;
+      // pin yang berimpit digeser ke samping supaya semua nomor terbaca dan bisa dipilih
+      let x = ((projected.x + 1) / 2) * w;
+      const y = ((1 - projected.y) / 2) * h;
+      while (terpakai.some(([a, b]) => Math.hypot(a - x, b - y) < 28)) x += 14;
+      terpakai.push([x, y]);
+      el.style.transform = `translate(${x}px, ${y}px)`;
+    }
+  };
+  const letakUkur = () => {
+    for (const u of ukuran) {
+      projected.copy(u.a);
+      if (u.b) projected.add(u.b).multiplyScalar(0.5);
+      projected.project(camera);
+      u.el.hidden = projected.z > 1;
+      u.el.style.transform = `translate(${((projected.x + 1) / 2) * host.clientWidth}px, ${((1 - projected.y) / 2) * host.clientHeight}px)`;
     }
   };
   // Gambar hanya bila ada perubahan: ringan selama bergerak, lengkap begitu diam.
@@ -187,12 +258,13 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     sorotan.length = 0;
     for (const m of meshes) {
       if (!asli.has(m)) asli.set(m, m.material as Material);
-      m.material = sorot ? samar : asli.get(m)!;
-      m.castShadow = !sorot && m.userData.bayang;
+      const mep = m.userData.kategori === 'mep';
+      m.material = sorot ? samar : xray && !mep ? kacaSamar : warna ? berwarna : asli.get(m)!;
+      m.castShadow = !sorot && !xray && m.userData.bayang;
     }
     if (!sorot) return;
     for (const mesh of meshes) {
-      const index = mesh.geometry.index!.array;
+      const index = segitiga(mesh);
       const pilih: number[] = [];
       for (const [id, start, count] of mesh.userData.elemen as Rentang[]) {
         if (sorot.has(id)) for (let i = start * 3; i < (start + count) * 3; i++) pilih.push(index[i]);
@@ -215,15 +287,26 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
   const apply = () => {
     for (const m of meshes) {
       const kategori = String(m.userData.kategori);
-      m.visible = !m.userData.sembunyi && (level === null || m.userData.level === level) && !off.has(kategori) && (site || kategori !== 'konteks');
+      m.visible = !m.userData.sembunyi && (level === null || m.userData.level === level) && !off.has(kategori) && !(kategori === 'mep' && sistemMati.has(String(m.userData.bahan))) && (site || kategori !== 'konteks');
     }
-    studio.pohonTapak.visible = site && level === null && !sorot && !empatD;
-    studio.polos(level !== null || sorot ? color('--c-surface-alt') : null);
+    const teknis = level !== null || !!sorot || xray || jarakUrai > 0 || !!saringan;
+    studio.pohonTapak.visible = site && !teknis && !empatD && !warna;
+    studio.polos(teknis || warna ? color('--c-surface-alt') : null);
     planes.length = 0;
     if (cut && !box.isEmpty()) {
       const { axis, ratio } = cut;
       const at = box.min[axis] + (box.max[axis] - box.min[axis]) * ratio;
       planes.push(new Plane(new Vector3(axis === 'x' ? -1 : 0, axis === 'y' ? -1 : 0, axis === 'z' ? -1 : 0), at));
+    }
+    garisKotak.visible = !!kotak && !box.isEmpty();
+    if (kotak && !box.isEmpty()) {
+      for (const s of ['x', 'y', 'z'] as const) {
+        const [a, b] = kotak[s].map((r) => box.min[s] - 0.5 + (box.max[s] - box.min[s] + 1) * r);
+        garisKotak.box.min[s] = a;
+        garisKotak.box.max[s] = b;
+        const n = new Vector3();
+        planes.push(new Plane(n.clone().setComponent('xyz'.indexOf(s), 1), -a), new Plane(n.clone().setComponent('xyz'.indexOf(s), -1), b));
+      }
     }
     studio.potong(planes.length > 0);
     studio.bayangan();
@@ -239,7 +322,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     const source = mesh.geometry;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', source.getAttribute('position'));
-    geometry.setIndex(Array.from(source.index!.array.slice(start * 3, (start + count) * 3)));
+    geometry.setIndex(Array.from({ length: count * 3 }, (_, i) => segitiga(mesh)[start * 3 + i]));
     const solid = new Mesh(geometry, pilihIsi);
     const lines = new LineSegments(new EdgesGeometry(geometry, 30), pilihGaris);
     mesh.updateWorldMatrix(true, false);
@@ -262,7 +345,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     for (const m of meshes) {
       m.updateWorldMatrix(true, false);
       const pos = m.geometry.getAttribute('position');
-      const idx = m.geometry.index!.array;
+      const idx = segitiga(m);
       for (const [id, s, n] of m.userData.elemen as Rentang[]) {
         if (sudah.has(id)) continue; // satu elemen bisa punya beberapa bahan
         sudah.add(id);
@@ -285,11 +368,92 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       .map((h) => ({ h, el: (h.object.userData.elemen as Rentang[]).find(([, a, n]) => h.faceIndex! >= a && h.faceIndex! < a + n) }))
       .find(({ h, el }) => el && !clipped(h.point) && (!empatD || kini > (empatD.get(el[0])?.[0] ?? Infinity)));
     const found = hit?.el;
+    if (modeUkur) { if (hit) titikUkur(hit.h.point.clone(), hit.h.object as Mesh, hit.h.faceIndex!); return; }
     if (found) select(hit!.h.object as Mesh, found);
     else dropSelection();
     draw();
     api.onPick(found?.[0] ?? null);
   };
+
+  /** Klik ukur menempel ke sudut segitiga terdekat bila jaraknya < 14 px di layar. */
+  const titikUkur = (p: Vector3, m: Mesh, muka: number) => {
+    const pos = m.geometry.getAttribute('position'), px = (v: Vector3) => v.clone().project(camera).multiply(new Vector3(host.clientWidth / 2, host.clientHeight / 2, 0));
+    const asal = px(p);
+    let dekat = 14;
+    for (let i = 0; i < 3; i++) {
+      const v = new Vector3().fromBufferAttribute(pos, segitiga(m)[muka * 3 + i]).applyMatrix4(m.matrixWorld);
+      const d = px(v).distanceTo(asal);
+      if (d < dekat) { dekat = d; p.copy(v); }
+    }
+    const buka = ukuran.at(-1);
+    if (buka && !buka.b) {
+      buka.b = p;
+      const d = p.clone().sub(buka.a);
+      const u: Ukuran = { jarak: d.length(), datar: Math.hypot(d.x, d.z), tegak: Math.abs(d.y) };
+      buka.garis = new LineSegments(new BufferGeometry().setFromPoints([buka.a, p]), garisUkur);
+      buka.garis.renderOrder = 3;
+      scene.add(buka.garis);
+      buka.el.textContent = `${u.jarak.toLocaleString(document.documentElement.lang === 'id' ? 'id-ID' : 'en-GB', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m`;
+      modeUkur?.(u);
+    } else {
+      const el = document.createElement('span');
+      el.className = 'ukur-label';
+      el.textContent = '1';
+      pinLayer.append(el);
+      ukuran.push({ a: p, b: null, garis: null, el });
+      modeUkur?.(null);
+    }
+    draw();
+  };
+  const hapusUkur = () => {
+    for (const u of ukuran) { u.el.remove(); if (u.garis) { scene.remove(u.garis); u.garis.geometry.dispose(); } }
+    ukuran = [];
+  };
+
+  // --- jalan di dalam gedung: seret untuk menoleh, WASD atau panah untuk melangkah ---
+  const TOMBOL: Record<string, string> = { KeyW: 'maju', ArrowUp: 'maju', KeyS: 'mundur', ArrowDown: 'mundur', KeyA: 'kiri', ArrowLeft: 'kiri', KeyD: 'kanan', ArrowRight: 'kanan', ShiftLeft: 'lari', ShiftRight: 'lari' };
+  const pandang = () => {
+    if (!jalan) return;
+    const { yaw, pitch } = jalan;
+    lampuDalam[1].position.copy(camera.position);
+    camera.lookAt(camera.position.x + Math.sin(yaw) * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z - Math.cos(yaw) * Math.cos(pitch));
+  };
+  const melangkah = (t: number) => {
+    if (!jalan || disposed) return;
+    const dt = Math.min(0.06, (t - jalan.lalu) / 1000);
+    jalan.lalu = t;
+    const m = +tekan.has('maju') - +tekan.has('mundur'), s = +tekan.has('kanan') - +tekan.has('kiri');
+    if (m || s) {
+      const v = ((tekan.has('lari') ? 5 : 2.2) * dt) / Math.hypot(m, s), p = camera.position;
+      const dx = (Math.sin(jalan.yaw) * m + Math.cos(jalan.yaw) * s) * v, dz = (-Math.cos(jalan.yaw) * m + Math.sin(jalan.yaw) * s) * v;
+      if (!jalan.halang?.(p.x + dx, p.z, jalan.y)) p.x += dx; // tiap sumbu sendiri: menyusur dinding, tidak menempel
+      if (!jalan.halang?.(p.x, p.z + dz, jalan.y)) p.z += dz;
+      jalan.gerak?.(p.x, jalan.y, p.z);
+      pandang();
+      draw(true);
+    }
+    jalan.id = requestAnimationFrame(melangkah);
+  };
+  const kunci = (e: KeyboardEvent) => {
+    const k = TOMBOL[e.code];
+    if (!jalan || !k || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
+    e.preventDefault();
+    if (e.type === 'keydown') tekan.add(k); else tekan.delete(k);
+  };
+  const toleh = (e: PointerEvent) => {
+    if (!jalan || !(e.buttons & 1)) return;
+    jalan.yaw -= e.movementX * 0.0045;
+    jalan.pitch = MathUtils.clamp(jalan.pitch + e.movementY * 0.0035, -1.2, 1.2);
+    pandang();
+    draw(true);
+  };
+  const lepasTombol = () => tekan.clear();
+  if (interactive) {
+    window.addEventListener('keydown', kunci);
+    window.addEventListener('keyup', kunci);
+    window.addEventListener('blur', lepasTombol);
+    renderer.domElement.addEventListener('pointermove', toleh);
+  }
 
   // klik = tekan-lepas tanpa geser; geser dipakai OrbitControls untuk memutar
   let down: { x: number; y: number } | null = null;
@@ -307,6 +471,7 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     if (disposed) return;
     for (const m of meshes) {
       m.userData.bayang = m.castShadow;
+      m.userData.y0 = m.position.y;
       if (['pondasi', 'struktur', 'arsitektur', 'fasad'].includes(m.userData.kategori)) box.expandByObject(m);
     }
     // bingkai kamera dari bangunan di atas tanah (tiang bor tidak ikut)
@@ -329,6 +494,40 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
     host.dataset.error = 'model';
     throw err;
   });
+
+  const saringUlang = (list: Mesh[]) => {
+    for (const m of list) {
+      const index = m.geometry.index!;
+      if (!saringan && !m.userData.asli) continue;
+      m.userData.asli ??= index.array.slice();
+      const arr = index.array as Uint16Array;
+      arr.set(m.userData.asli as Uint16Array);
+      if (saringan) for (const [id, a, n] of m.userData.elemen as Rentang[]) if (!saringan(id)) arr.fill(0, a * 3, (a + n) * 3);
+      index.needsUpdate = true;
+    }
+  };
+  const warnaiUlang = (list: Mesh[]) => {
+    if (!warna) return;
+    const c = new Color(), sudah = new Map<string, [number, number, number]>();
+    for (const m of list) {
+      const isi = new Uint8Array(m.geometry.getAttribute('position').count * 4), idx = segitiga(m);
+      for (const [id, a, n] of m.userData.elemen as Rentang[]) {
+        const h = warna(id);
+        let r = sudah.get(h);
+        if (!r) { c.set(h); r = [c.r * 255, c.g * 255, c.b * 255]; sudah.set(h, r); }
+        for (let i = a * 3; i < (a + n) * 3; i++) isi.set(r, idx[i] * 4);
+      }
+      m.geometry.setAttribute('color', new BufferAttribute(isi, 4, true));
+    }
+  };
+  const uraiUlang = (list: Mesh[]) => {
+    for (const m of list) {
+      if (['tapak', 'konteks'].includes(String(m.userData.kategori))) continue;
+      m.position.y = Number(m.userData.y0) + naik(Number(m.userData.level));
+      m.updateMatrixWorld();
+    }
+  };
+  let mep: Promise<void> | undefined;
 
   const view = (name: ViewName) => {
     arah.set(...ARAH[name]).normalize();
@@ -374,6 +573,62 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
         if (mat) (Array.isArray(mat) ? mat : [mat]).forEach((mm) => trash.push(mm));
       });
     },
+    muatMep: () => (mep ??= ready.then(() => studio.tambah('mep.glb')).then((baru) => {
+      if (disposed) return;
+      for (const m of baru) { m.userData.bayang = false; m.userData.y0 = m.position.y; }
+      daftar = [];
+      saringUlang(baru); warnaiUlang(baru); uraiUlang(baru);
+      paint();
+      apply();
+    }).catch((err) => { mep = undefined; throw err; })),
+    showSystem(kode, on) { if (on) sistemMati.delete(kode); else sistemMati.add(kode); apply(); },
+    saring(f) { saringan = f; dropSelection(); saringUlang(meshes); apply(); },
+    warnai(f) { warna = f; warnaiUlang(meshes); paint(); apply(); },
+    tembus(on) { xray = on; paint(); apply(); },
+    setBox(b) { kotak = b; apply(); },
+    urai(j) { jarakUrai = j; dropSelection(); uraiUlang(meshes); paint(); apply(); },
+    ukur(on, hasil) { hapusUkur(); modeUkur = on ? hasil ?? (() => {}) : null; host.classList.toggle('mode-ukur', on); draw(); },
+    jalan(o) {
+      if (jalan) cancelAnimationFrame(jalan.id);
+      const dulu = jalan;
+      tekan.clear();
+      host.classList.toggle('mode-jalan', !!o);
+      if (controls) controls.enabled = !o;
+      for (const l of lampuDalam) l.visible = !!o;
+      if (!o) {
+        jalan = null;
+        if (dulu) { camera.near = 1; fit(); view('iso'); }
+        return;
+      }
+      jalan = { ...o, yaw: o.arah ?? dulu?.yaw ?? 0, pitch: 0, y: o.mulai[1], id: 0, lalu: performance.now() };
+      camera.near = 0.08;
+      camera.position.set(o.mulai[0], o.mulai[1] + TINGGI_MATA, o.mulai[2]);
+      fit();
+      pandang();
+      o.gerak?.(...o.mulai);
+      jalan.id = requestAnimationFrame(melangkah);
+      draw();
+    },
+    langkah(a, on) { if (on) tekan.add(a); else tekan.delete(a); },
+    foto: () => new Promise((ok, gagal) => {
+      gambar(false);
+      renderer.domElement.toBlob((b) => (b ? ok(b) : gagal(new Error('foto'))), 'image/png');
+    }),
+    pilih(id, geser = 0) {
+      for (const m of meshes) {
+        const r = (m.userData.elemen as Rentang[]).find((x) => x[0] === id);
+        if (!r || !m.visible) continue;
+        select(m, r);
+        const b = new Box3(), p = new Vector3(), pos = m.geometry.getAttribute('position');
+        for (let i = r[1] * 3; i < (r[1] + r[2]) * 3; i++) b.expandByPoint(p.fromBufferAttribute(pos, segitiga(m)[i]).applyMatrix4(m.matrixWorld));
+        const c = b.getCenter(p);
+        api.focus([c.x, c.y, c.z], MathUtils.clamp(jarak / (b.getSize(new Vector3()).length() * 2.6 + 9), 1.5, 14), geser);
+        return true;
+      }
+      return false;
+    },
+    posisi: () => ({ pos: camera.position.toArray(), target: (controls?.target ?? target).toArray() }),
+    tandaRuang(b) { ruangKotak.visible = !!b; if (b) ruangKotak.box.copy(b); draw(); },
     redraw: (cepat = false) => { studio.waktu(performance.now() / 1000); draw(cepat); },
     showLevel(l) { level = l; apply(); },
     showGroup(group, on) {
@@ -429,6 +684,17 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       site = true;
       pinsOn = true;
       cut = null;
+      kotak = null;
+      saringan = null;
+      warna = null;
+      xray = false;
+      jarakUrai = 0;
+      sistemMati.clear();
+      ruangKotak.visible = false;
+      if (jalan) api.jalan(null);
+      api.ukur(false);
+      saringUlang(meshes);
+      uraiUlang(meshes);
       off.clear();
       dropSelection();
       sorot = null;
@@ -440,6 +706,11 @@ export function createViewer(host: HTMLElement, interactive: boolean, label: str
       disposed = true;
       clearTimeout(tenang);
       cancelAnimationFrame(antre);
+      if (jalan) cancelAnimationFrame(jalan.id);
+      hapusUkur();
+      window.removeEventListener('keydown', kunci);
+      window.removeEventListener('keyup', kunci);
+      window.removeEventListener('blur', lepasTombol);
       tombol?.remove();
       resize.disconnect();
       controls?.dispose();
