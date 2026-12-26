@@ -36,7 +36,7 @@ TAUTAN_4D = {
     **{f"STR{n}": _str(n) for n in range(1, 8)},
     "ARS": [{"kategori": ["arsitektur"]}],
     "FAS": [{"kategori": ["fasad"]}],
-    "MEP1": [],
+    "MEP1": [{"kategori": ["mep"], "kelompok": ["Jalur MEP"]}],   # pipa, duct, rak (mep.json); alat dan terminal ikut MEP2
     "MEP2": [{"kategori": ["mep"]}],
     "LIF": [{"kelompok": ["Pintu lift"]}],
     "TPK": [{"kategori": ["tapak"]}],

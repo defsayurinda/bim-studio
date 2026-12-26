@@ -13,6 +13,7 @@ import time
 import clash
 import gambar
 import jadwal
+import mep
 import model
 import rab
 from sumber import DATA, SUMBER, tulis
@@ -46,6 +47,7 @@ def main(argv):
     c = clash.bangun()
     cek_kewajaran(r, j)
     model.tulis_json(el, meta, daftar)
+    mep.bangun(meta)
     tulis("rab.json", r)
     tulis("boq.json", boq)
     tulis("jadwal.json", j)

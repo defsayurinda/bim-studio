@@ -22,6 +22,20 @@
   --c-store: #8f9a93;
   --c-safe: #2f9e5b;
 
+  /* warna data di model 3D: 8 kategori, abu untuk tanpa data, dan ramp minggu mulai */
+  --c-kat-1: #8c6d46;
+  --c-kat-2: #3f6fb5;
+  --c-kat-3: #e0a53a;
+  --c-kat-4: #57a9b8;
+  --c-kat-5: #d1493f;
+  --c-kat-6: #6a9f4d;
+  --c-kat-7: #9465b3;
+  --c-kat-8: #d977a5;
+  --c-netral: #c9cdd3;
+  --c-ramp-a: #123a7c;
+  --c-ramp-b: #2f9c95;
+  --c-ramp-c: #f6d14a;
+
   /* jarak (kelipatan 4) */
   --s-1: 0.25rem;
   --s-2: 0.5rem;
